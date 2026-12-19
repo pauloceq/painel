@@ -94,14 +94,15 @@ svg text{fill:var(--tx2);font-size:11px}
 .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab .ic{display:flex;align-items:center;justify-content:center;height:30px;width:56px;border-radius:99px;transition:background .15s}
 .tab[aria-selected="true"] .ic{background:var(--acs);padding:0}
-.chips-h{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}
+.chips-h{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px;-webkit-mask-image:linear-gradient(to right,#000 86%,transparent);mask-image:linear-gradient(to right,#000 86%,transparent)}
+.kv,.ring span,.ck-v,.vl{font-variant-numeric:tabular-nums}
 .chips-h::-webkit-scrollbar{display:none}
 .ca{flex:0 0 auto;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;border:1px solid var(--ln);background:var(--card);cursor:pointer;color:var(--tx)}
 .ca.bad{background:color-mix(in srgb,var(--bad) 12%,var(--card));border-color:color-mix(in srgb,var(--bad) 35%,transparent);color:var(--bad)}
 .ca.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--warn)}
 .ca.ok{background:var(--acs);border-color:color-mix(in srgb,var(--ac) 35%,transparent);color:var(--ac)}
 .hero{display:flex;gap:16px;align-items:center}
-.ring{--p:0;width:74px;height:74px;border-radius:50%;flex:0 0 auto;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--bg2) 0);display:grid;place-items:center}
+.ring{--p:0;width:74px;height:74px;border-radius:50%;flex:0 0 auto;background:conic-gradient(color-mix(in srgb,var(--ac) 55%,#0b3d2a) 0%,var(--ac) calc(var(--p)*1%),var(--bg2) 0);display:grid;place-items:center}
 .ring>span{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-family:var(--serif);font-size:20px;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .dot.v{background:var(--ok)}.dot.a{background:var(--warn)}.dot.r{background:var(--bad)}
@@ -298,7 +299,7 @@ function habDevido(h, d) {
   const w = dt(d).getDay(), f = h.freq || 'dia';
   if (f === 'uteis') return w > 0 && w < 6;
   if (f.startsWith('semana:')) return f.slice(7).split(',').map(Number).includes(w);
-  if (f.startsWith('cada:')) { const n = Math.max(2, +f.slice(5) || 2), ini = h.ini || d; return Math.round((dt(d) - dt(ini)) / 864e5) % n === 0; }
+  if (f.startsWith('cada:')) { const n = Math.max(1, parseInt(f.slice(5), 10) || 1), ini = h.ini || d; return Math.round((dt(d) - dt(ini)) / 864e5) % n === 0; }
   return true;
 }
 function habSeq(h) {
@@ -477,15 +478,6 @@ function secInicio() {
    <div class="acts"><button class="btn s" data-checkin="1">📝 Check-in rápido do dia</button></div>
   </div>
   ${marcos()}
-  <div class="kpis">
-   ${kpi('Tarefas hoje · Rumo', INT(ag.length), `Próximos 7 dias: ${INT(agenda(soma(h0, 1), soma(h0, 7)).length)}`, 'hoje')}
-   ${kpi('Hábitos hoje', `${feitosHab}/${hab.length}`, 'toque para marcar', 'habitos')}
-   ${kpi('Lucro do mês · Loja', BRL(lucro), fat != null ? `Faturamento ${BRL(fat)} · margem ${PCT(fat ? lucro / fat : null)}` : 'aguardando o Duet', 'loja', delta('lucro_mes') + (est ? `<div class="al">⚠ ${est} produtos abaixo do mínimo</div>` : ''))}
-   ${kpi('Saldo do mês · Meu Planner', BRL(pl && pl.mes ? pl.mes.saldo : null), pl && pl.mes ? `Próximas faturas ${BRL(pl.mes.proximas_faturas)}` : 'aguardando o Duet', 'dinheiro', delta('saldo') + (atras.length ? `<div class="al">⚠ ${atras.length} atrasada${atras.length > 1 ? 's' : ''}</div>` : ''), pl && pl.mes && pl.mes.saldo < 0 ? 'neg' : '')}
-   ${fin.temDados ? kpi('Saldo do mês · Finanças', BRL(fin.saldo), `Receitas ${BRL(fin.rec)}`, 'dinheiro', '', fin.saldo < 0 ? 'neg' : '') : ''}
-   ${kpi('Metas 2027', prog == null ? '—' : PCT(prog), `${metas.length} metas`, 'metas')}
-   ${kpi('Lendo agora', livro ? E(livro.titulo) : '—', livro && livro.paginas ? `${PCT((livro.pagina || 0) / livro.paginas)} lido` : 'nenhum livro em andamento', 'leituras', '', '" style="font-size:16px;white-space:normal')}
-  </div>
   <div class="grid">
    <div class="card"><h2>Hoje</h2>${linhaAgenda(ag, 'Nada marcado para hoje.')}</div>
    <div class="card"><h2>Próximas contas</h2>${contas.length ? contas.slice(0, 6).map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : ''}">${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag">${BRL(c.valor)}</span></div>`).join('') : vazio('Nenhuma conta pendente.')}</div>
@@ -521,8 +513,8 @@ function fluxo15() {
   const ent = {}, sai = {};
   const dia2 = s => Math.round(new Date(s + 'T12:00') / 864e5);
   for (const x of (pl && pl.pendentes) || []) { const d = x.data < h0 ? h0 : x.data; if (d > dias[14]) continue; (x.tipo === 'Receita' ? ent : sai)[d] = ((x.tipo === 'Receita' ? ent : sai)[d] || 0) + +x.valor; }
-  const vis = ((pl && pl.pendentes) || []).map(x => [dia2(x.data), (+x.valor).toFixed(2)]);
-  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { const mi = vis.findIndex(([d, v]) => v === t.a.toFixed(2) && Math.abs(d - dia2(t.v)) <= 3); if (mi >= 0) { vis.splice(mi, 1); continue; } const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
+  const vis = ((pl && pl.pendentes) || []).filter(x => (x.data < h0 ? h0 : x.data) <= dias[14]).map(x => [dia2(x.data), (+x.valor).toFixed(2), x.tipo === 'Receita' ? 1 : 2]);
+  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { const mi = vis.findIndex(([d, v, tp]) => tp === t.t && v === t.a.toFixed(2) && Math.abs(d - dia2(t.v)) <= 3); if (mi >= 0) { vis.splice(mi, 1); continue; } const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
   let acc = 0; const pts = dias.map(d => (acc += (ent[d] || 0) - (sai[d] || 0)));
   const mx = Math.max(1, ...dias.map(d => Math.max(ent[d] || 0, sai[d] || 0))), mA = Math.max(1, ...pts.map(Math.abs));
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
@@ -616,12 +608,12 @@ function secLeituras() {
   ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
 }
 
-function tickPomo() { clearInterval(S.pomoT); S.pomoT = setInterval(() => { if (!S.pomo) return clearInterval(S.pomoT); const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim && !S.pomoSalvando) fimPomo(); }, 1000); }
-function retomaPomo() { try { const p = JSON.parse(localStorage.getItem('painel-pomo') || 'null'); if (p && p.fim) { S.pomo = p; if (Date.now() >= p.fim) fimPomo(); else tickPomo(); } } catch (_) {} }
+function tickPomo() { clearInterval(S.pomoT); S.pomoT = setInterval(() => { if (!S.pomo) return clearInterval(S.pomoT); const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim && !S.pomoSalvando && !S.pomo.falhou) fimPomo(); }, 1000); }
+function retomaPomo() { try { const p = JSON.parse(localStorage.getItem('painel-pomo') || 'null'); if (p && p.fim) { S.pomo = p; if (Date.now() >= p.fim && !p.falhou) fimPomo(); else if (!p.falhou) tickPomo(); } } catch (_) {} }
 function fmtPomo() { const r = Math.max(0, Math.round((S.pomo.fim - Date.now()) / 1000)); return `${pad(Math.floor(r / 60))}:${pad(r % 60)}`; }
 async function fimPomo(parcial) { if (!S.pomo || S.pomoSalvando) return; S.pomoSalvando = true; const p = S.pomo, min = Math.max(1, Math.round((Math.min(Date.now(), p.fim) - p.ini) / 60000)), dia = p.dia || hoje(); clearInterval(S.pomoT);
   const ok = await fila(() => { const k = 'estudo-' + dia, ant = snap(k); return grava(k, 'estudo', { min: ((ant || {}).min || 0) + min }, ant); }); S.pomoSalvando = false;
-  if (!ok) { toast('Não salvou a sessão. Tente de novo em "Parar e registrar".'); tickPomo(); return; }
+  if (!ok) { S.pomo.falhou = true; try { localStorage.setItem('painel-pomo', JSON.stringify(S.pomo)); } catch (_) {} toast('Não salvou a sessão. Toque em "Parar e registrar" para tentar de novo.'); desenha(); return; }
   S.pomo = null; try { localStorage.removeItem('painel-pomo'); } catch (_) {} if (navigator.vibrate) navigator.vibrate([80, 60, 80]); toast(`${min} min de estudo registrados.`); desenha(); }
 function secAprendizado() {
   const h0 = hoje(), cursos = itensPI('curso').sort((a, b) => (b.data.prog || 0) - (a.data.prog || 0));
@@ -763,10 +755,9 @@ $('#captura').addEventListener('close', async () => {
 });
 $('#checkin').addEventListener('close', async () => {
   const dl = $('#checkin'); if (dl.returnValue !== 'ok') return;
-  const f = $('#fCheck'), num = x => x === '' ? null : +x, k = 'saude-' + hoje(), ant = snap(k) || {};
-  const nv = { ...ant }; for (const c of ['sono', 'peso', 'treino']) if (f[c].value !== '') nv[c] = num(f[c].value);
-  let ok = await grava(k, 'saude', nv, snap(k));
-  if (ok && f.estudo.value !== '') ok = await grava('estudo-' + hoje(), 'estudo', { min: num(f.estudo.value) });
+  const f = $('#fCheck'), num = x => x === '' ? null : +x, vals = { sono: f.sono.value, peso: f.peso.value, treino: f.treino.value, estudo: f.estudo.value };
+  const ok = await fila(async () => { const k = 'saude-' + hoje(), ant = snap(k) || {}; const nv = { ...ant }; for (const c of ['sono', 'peso', 'treino']) if (vals[c] !== '') nv[c] = num(vals[c]);
+    let r = await grava(k, 'saude', nv, snap(k)); if (r && vals.estudo !== '') r = await grava('estudo-' + hoje(), 'estudo', { min: num(vals.estudo) }); return r; });
   if (ok) toast('Check-in salvo.');
 });
 document.addEventListener('submit', async e => {
@@ -777,7 +768,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fLivro') return grava('livro-' + uid(), 'livro', { titulo: v.titulo.trim(), autor: (v.autor || '').trim(), status: v.status, paginas: num(v.paginas), pagina: 0, nota: null }, null);
   if (f.id === 'fCurso') return grava('curso-' + uid(), 'curso', { titulo: v.titulo.trim(), onde: (v.onde || '').trim(), tema: v.tema, prog: 0, ini: hoje() }, null);
   if (f.id === 'fConc') return grava('concurso-' + uid(), 'concurso', { nome: v.nome.trim(), cargo: (v.cargo || '').trim(), banca: (v.banca || '').trim(), inscricao: v.inscricao || '', prova: v.prova || '', taxa: num(v.taxa), link: (v.link || '').trim(), status: 'interesse' }, null);
-  if (f.id === 'fSaude') { if (!v.dia) return; const k = 'saude-' + v.dia, ant = snap(k); const nv = { ...(ant || {}) }; for (const c of ['sono', 'treino', 'passos', 'peso']) if (v[c] !== '' && v[c] != null) nv[c] = num(v[c]); return grava(k, 'saude', nv, ant); }
+  if (f.id === 'fSaude') { if (!v.dia) return; return fila(() => { const k = 'saude-' + v.dia, ant = snap(k); const nv = { ...(ant || {}) }; for (const c of ['sono', 'treino', 'passos', 'peso']) if (v[c] !== '' && v[c] != null) nv[c] = num(v[c]); return grava(k, 'saude', nv, ant); }); }
   if (f.id === 'fPrefs') { const b = [v.barra0, v.barra1, v.barra2]; const p = { inicial: v.inicial, tema: v.tema, garrafa: v.garrafa, metaAgua: +v.metaAgua || 2500, barra: new Set(b).size === 3 ? b : BARRA0 }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
   if (f.id === 'fLogin') {
     const { error } = await sb.auth.signInWithPassword({ email: v.email.trim(), password: v.senha });
