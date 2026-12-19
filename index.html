@@ -108,7 +108,17 @@ const SECS = [
   ['saude', '💧', 'Saúde'], ['leituras', '📚', 'Leituras'], ['aprendizado', '🎓', 'Aprendizado'], ['concursos', '📝', 'Concursos'], ['notas', '🧠', 'Notas'], ['personalizar', '⚙️', 'Personalizar']
 ];
 const PRINCIPAIS = ['inicio', 'hoje', 'dinheiro', 'loja'];
-const META_AGUA = 8, META_SONO = 7;
+const META_SONO = 7;
+const GARRAFAS = { 'qf-473': ['Stanley QuickFlip 473 ml', 473], 'qf-709': ['Stanley QuickFlip 709 ml', 709], 'qf-1065': ['Stanley QuickFlip 1,06 L', 1065] };
+const garrafa = () => { const p = (snap('prefs') || {}); return GARRAFAS[p.garrafa] || GARRAFAS['qf-709']; };
+const metaAguaMl = () => +((snap('prefs') || {}).metaAgua) || 2500;
+const aguaMl = d => d ? (d.agua_ml != null ? +d.agua_ml : (+d.agua || 0) * 250) : 0;
+const L1 = ml => (ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' L';
+function blocoAgua(curto) {
+  const hj = snap('saude-' + hoje()), ml = aguaMl(hj), meta = metaAguaMl(), g = garrafa(), pct = Math.min(1, ml / meta);
+  return `<div class="agua"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="cap">💧 Água hoje: <b>${L1(ml)}</b> de ${L1(meta)} · ${(ml / g[1]).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} garrafa(s)</span><span class="tag">${PCT(pct)}</span></div><div class="bar"><div style="width:${pct * 100}%;background:#38BDF8"></div></div>
+  <div class="acts"><button class="btn p s" data-ml="${g[1]}">+1 Stanley (${g[1]} ml)</button><button class="btn s" data-ml="${Math.round(g[1] / 2)}">+½ garrafa</button>${curto ? '' : `<button class="btn s" data-ml="250">+copo 250 ml</button><button class="btn s" data-ml="500">+500 ml</button><button class="btn s" data-mlx="1">Outro…</button>`}<button class="btn s" data-ml="-${curto ? Math.round(g[1] / 2) : 250}" aria-label="Desfazer um pouco">−</button></div></div>`;
+}
 
 /* ===================== utilidades ===================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -304,7 +314,7 @@ function secInicio() {
   ${novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : ''}
   <div class="card"><h2>Foco de hoje</h2><div class="cap">Até 3 prioridades: horário marcado, conta mais próxima e alerta da loja.</div>
    ${foco.length ? foco.map((x, i) => `<label class="item ${fs.has(x.chave) ? 'feito' : ''}"><span class="num">${pad(i + 1)}</span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span><input type="checkbox" class="chk" data-foco="${E(x.chave)}" ${fs.has(x.chave) ? 'checked' : ''} aria-label="Concluído: ${E(x.titulo)}"></label>`).join('') : vazio('Nada urgente hoje.')}
-   <div class="acts"><span class="cap" style="align-self:center">Água hoje: <b>${INT((snap('saude-' + h0) || {}).agua || 0)}</b> copos</span><button class="btn p s" data-agua="1">+1 copo d’água</button></div>
+   <div style="margin-top:10px">${blocoAgua(true)}</div>
   </div>
   <div class="kpis">
    ${kpi('Tarefas hoje · Rumo', INT(ag.length), `Próximos 7 dias: ${INT(agenda(soma(h0, 1), soma(h0, 7)).length)}`, 'hoje')}
@@ -396,21 +406,21 @@ function secSaude() {
   const u7 = ds.slice(0, 7), med = k => { const v = u7.filter(d => d[k] != null && d[k] !== '').map(d => +d[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const peso = ds.find(d => +d.peso > 0), h0 = hoje(), hj = snap('saude-' + h0) || {};
   const n1 = v => v == null ? '—' : (+v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-  return `<div class="kpis">${kpi('Água · média 7 registros', n1(med('agua')), `meta ${META_AGUA} copos`, 'saude')}${kpi('Sono · média 7 registros', n1(med('sono')), `meta ${META_SONO} h`, 'saude')}${kpi('Treinos · 7 registros', INT(u7.filter(d => +d.treino > 0).length), '', 'saude')}${kpi('Último peso', peso ? n1(peso.peso) + ' kg' : '—', peso ? DM(peso.dia) : '', 'saude')}</div>
-  <div class="card"><h2>Hoje</h2><div class="acts"><span class="cap" style="align-self:center">Água: <b>${INT(hj.agua || 0)}</b> copos</span><button class="btn p s" data-agua="1">+1 copo</button><button class="btn s" data-agua="-1">−1</button></div>
+  return `<div class="kpis">${kpi('Água · média 7 registros', (() => { const v = u7.map(aguaMl).filter(x => x > 0); return v.length ? L1(v.reduce((a, b) => a + b, 0) / v.length) : '—'; })(), `meta ${L1(metaAguaMl())}`, 'saude')}${kpi('Sono · média 7 registros', n1(med('sono')), `meta ${META_SONO} h`, 'saude')}${kpi('Treinos · 7 registros', INT(u7.filter(d => +d.treino > 0).length), '', 'saude')}${kpi('Último peso', peso ? n1(peso.peso) + ' kg' : '—', peso ? DM(peso.dia) : '', 'saude')}</div>
+  <div class="card"><h2>Hoje</h2>${blocoAgua(false)}
   <form class="form" id="fSaude"><label>Dia<input class="in" type="date" name="dia" value="${h0}" min="2026-01-01" max="2030-12-31" required></label><label>Sono (h)<input class="in" type="number" name="sono" min="0" max="24" step="0.5" value="${hj.sono ?? ''}"></label><label>Treino (min)<input class="in" type="number" name="treino" min="0" step="5" value="${hj.treino ?? ''}"></label><label>Passos<input class="in" type="number" name="passos" min="0" step="100" value="${hj.passos ?? ''}"></label><label>Peso (kg)<input class="in" type="number" name="peso" min="0" step="0.1" value="${hj.peso ?? ''}"></label><button class="btn p">Salvar dia</button></form></div>
-  <div class="card"><h2>Últimos 30 dias</h2><div class="cap">Sono e água por dia; linhas tracejadas = metas.</div>${graficoSaude(ds)}</div>
-  <div class="card"><h2>Registros</h2><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Água</th><th class="n">Sono</th><th class="n">Treino</th><th class="n">Passos</th><th class="n">Peso</th></tr></thead><tbody>${ds.slice(0, 14).map(d => `<tr><td>${DM(d.dia)}</td><td class="n">${d.agua ?? '–'}</td><td class="n">${d.sono ?? '–'}</td><td class="n">${d.treino ?? '–'}</td><td class="n">${d.passos ?? '–'}</td><td class="n">${d.peso ?? '–'}</td></tr>`).join('') || `<tr><td colspan="6">${vazio('Nenhum dia registrado.')}</td></tr>`}</tbody></table></div></div>`;
+  <div class="card"><h2>Últimos 30 dias</h2><div class="cap">Sono (horas) e água (litros) por dia; linhas tracejadas = metas.</div>${graficoSaude(ds)}</div>
+  <div class="card"><h2>Registros</h2><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Água (L)</th><th class="n">Sono</th><th class="n">Treino</th><th class="n">Passos</th><th class="n">Peso</th></tr></thead><tbody>${ds.slice(0, 14).map(d => `<tr><td>${DM(d.dia)}</td><td class="n">${aguaMl(d) ? (aguaMl(d) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '–'}</td><td class="n">${d.sono ?? '–'}</td><td class="n">${d.treino ?? '–'}</td><td class="n">${d.passos ?? '–'}</td><td class="n">${d.peso ?? '–'}</td></tr>`).join('') || `<tr><td colspan="6">${vazio('Nenhum dia registrado.')}</td></tr>`}</tbody></table></div></div>`;
 }
 function graficoSaude(ds) {
   const lim = soma(hoje(), -30), r = ds.filter(d => d.dia >= lim).sort((a, b) => a.dia.localeCompare(b.dia));
   if (r.length < 2) return vazio('O gráfico aparece a partir de 2 dias registrados.');
   const W = 600, H = 170, m = { t: 10, r: 10, b: 22, l: 26 }, x0 = dt(r[0].dia), x1 = dt(r[r.length - 1].dia), span = Math.max(1, x1 - x0);
-  const ymax = Math.max(9, ...r.map(d => Math.max(+d.sono || 0, +d.agua || 0)));
+  r.forEach(d => { d.aguaL = aguaMl(d) ? aguaMl(d) / 1000 : null; }); const ymax = Math.max(9, ...r.map(d => Math.max(+d.sono || 0, d.aguaL || 0)));
   const X = d => m.l + (dt(d) - x0) / span * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
   const serie = (k, cor) => { const p = r.filter(d => d[k] != null && d[k] !== ''); return `<path d="${p.map((d, i) => (i ? 'L' : 'M') + X(d.dia).toFixed(1) + ' ' + Y(+d[k]).toFixed(1)).join('')}" fill="none" stroke="${cor}" stroke-width="2"/>` + p.map(d => `<circle cx="${X(d.dia).toFixed(1)}" cy="${Y(+d[k]).toFixed(1)}" r="3" fill="${cor}"><title>${DM(d.dia)}: ${d[k]}</title></circle>`).join(''); };
   const ref = (v, t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--tx3)" stroke-dasharray="4 4"/><text x="${m.l + 4}" y="${Y(v) - 4}">${t}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sono e água nos últimos 30 dias">${ref(META_SONO, 'meta sono')}${ref(META_AGUA, 'meta água')}${serie('sono', 'var(--ac)')}${serie('agua', '#60A5FA')}<text x="${m.l}" y="${H - 6}">${DM(r[0].dia)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${DM(r[r.length - 1].dia)}</text><text x="${W - m.r}" y="12" text-anchor="end">— sono  — água</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sono e água nos últimos 30 dias">${ref(META_SONO, 'meta sono')}${ref(metaAguaMl() / 1000, 'meta água (L)')}${serie('sono', 'var(--ac)')}${serie('aguaL', '#38BDF8')}<text x="${m.l}" y="${H - 6}">${DM(r[0].dia)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${DM(r[r.length - 1].dia)}</text><text x="${W - m.r}" y="12" text-anchor="end">— sono (h)  — água (L)</text></svg>`;
 }
 function secLeituras() {
   const ls = itensPI('livro');
@@ -463,6 +473,8 @@ function secPersonalizar() {
   return `<div class="card"><h2>Escolha o seu painel</h2><div class="cap">Desligue o que não usa. Fica salvo na sua conta, em qualquer aparelho.</div>
   <form id="fPrefs" style="margin-top:8px">${SECS.filter(([s]) => s !== 'inicio' && s !== 'personalizar').map(([s, ic, n]) => `<label class="item"><span class="it">${ic} ${E(n)}</span><input type="checkbox" class="chk" name="${s}" ${p[s] !== false ? 'checked' : ''}></label>`).join('')}
   <label class="form" style="grid-template-columns:1fr"><span class="cap">Abrir o app em</span><select class="in" name="inicial">${SECS.filter(([s]) => s !== 'personalizar').map(([s, , n]) => `<option value="${s}" ${(p.inicial || 'inicio') === s ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label>
+  <label class="form" style="grid-template-columns:1fr"><span class="cap">Minha garrafa de água</span><select class="in" name="garrafa">${Object.entries(GARRAFAS).map(([k, g]) => `<option value="${k}" ${(p.garrafa || 'qf-709') === k ? 'selected' : ''}>${E(g[0])}</option>`).join('')}</select></label>
+  <label class="form" style="grid-template-columns:1fr"><span class="cap">Meta de água por dia (ml)</span><input class="in" type="number" name="metaAgua" min="500" step="100" value="${metaAguaMl()}"></label>
   <label class="form" style="grid-template-columns:1fr"><span class="cap">Tema</span><select class="in" name="tema"><option value="">Igual ao celular</option><option value="claro" ${p.tema === 'claro' ? 'selected' : ''}>Claro</option><option value="escuro" ${p.tema === 'escuro' ? 'selected' : ''}>Escuro</option></select></label>
   <button class="btn p">Salvar escolha</button></form></div>
   <div class="card"><h2>Conexões</h2>${[['Rumo (tarefas e hábitos)', !S.erro.rumo, 'ao vivo'], ['Segundo cérebro', !S.erro.sc, 'ao vivo'], ['Finanças do Paulo', !S.erro.fin, 'ao vivo'], ['Meu Planner', !!snap('snap-planner'), 'resumo do Duet'], ['Café e Queijo', !!snap('snap-loja'), 'resumo do Duet'], ['Metas, saúde e leituras', !S.erro.painel, 'neste app']].map(([n, ok, como]) => `<div class="item"><span class="it"><b>${E(n)}</b><span class="im">${E(como)}</span></span><span class="tag ${ok ? 'pos' : 'neg'}">${ok ? 'conectado' : 'falta'}</span></div>`).join('')}
@@ -501,7 +513,12 @@ document.addEventListener('click', async e => {
   if (d.ir && !e.target.closest('input')) return vai(d.ir);
   if (b.id === 'bAtualiza') { b.textContent = '…'; await carrega(); desenha(); return; }
   if (b.id === 'bSair') { await sb.auth.signOut(); location.reload(); return; }
-  if (d.agua) { const k = 'saude-' + hoje(), ant = snap(k); const base = ant || {}; return grava(k, 'saude', { ...base, agua: Math.max(0, (+base.agua || 0) + +d.agua) }, ant); }
+  if (d.ml || d.mlx) {
+    let add = +d.ml;
+    if (d.mlx) { const v = prompt('Quantos ml?', '300'); if (!v) return; add = Math.round(+String(v).replace(',', '.')); if (!(add > 0)) return; }
+    const k = 'saude-' + hoje(), ant = snap(k), base = { ...(ant || {}) }; const atual = aguaMl(base); delete base.agua;
+    return grava(k, 'saude', { ...base, agua_ml: Math.max(0, atual + add) }, ant);
+  }
   if (d.meta) { const m = S.pi.get(d.meta); if (!m) return; const at = +m.data.atual || 0; const nv = d.d === 'fim' ? +m.data.alvo : Math.max(0, at + +d.d); return grava(m.id, 'meta', { ...m.data, atual: nv }, m.data); }
   if (d.del) return apaga(d.del);
   if (d.pag) { const l = S.pi.get(d.pag); const tot = +l.data.paginas || 0, pg = (+l.data.pagina || 0) + 10; return grava(l.id, 'livro', { ...l.data, pagina: tot ? Math.min(tot, pg) : pg }, l.data); }
@@ -527,7 +544,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fCurso') return grava('curso-' + uid(), 'curso', { titulo: v.titulo.trim(), onde: (v.onde || '').trim(), tema: v.tema, prog: 0, ini: hoje() }, null);
   if (f.id === 'fConc') return grava('concurso-' + uid(), 'concurso', { nome: v.nome.trim(), cargo: (v.cargo || '').trim(), banca: (v.banca || '').trim(), inscricao: v.inscricao || '', prova: v.prova || '', taxa: num(v.taxa), link: (v.link || '').trim(), status: 'interesse' }, null);
   if (f.id === 'fSaude') { if (!v.dia) return; const k = 'saude-' + v.dia, ant = snap(k); return grava(k, 'saude', { ...(ant || {}), sono: num(v.sono), treino: num(v.treino), passos: num(v.passos), peso: num(v.peso) }, ant); }
-  if (f.id === 'fPrefs') { const p = { inicial: v.inicial, tema: v.tema }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
+  if (f.id === 'fPrefs') { const p = { inicial: v.inicial, tema: v.tema, garrafa: v.garrafa, metaAgua: +v.metaAgua || 2500 }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
   if (f.id === 'fLogin') {
     const { error } = await sb.auth.signInWithPassword({ email: v.email.trim(), password: v.senha });
     if (error) { $('#loginErro').textContent = 'E-mail ou senha não conferem.'; return; }
