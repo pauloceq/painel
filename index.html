@@ -292,7 +292,7 @@ function agenda(a, b, filtro = () => true) {
   for (const t of tarefasR().filter(t => !t.st && t.d && filtro(t))) {
     if (t.d < h0) { if (a <= h0) L.push({ ...t, dia: h0, atrasada: t.d }); }
     else if (t.d >= a && t.d <= b) L.push({ ...t, dia: t.d });
-    if (t.rep) { let n = t.d, k = 0; while (k++ < 120) { n = proxD(n, t.rep); if (n > b) break; if (n >= a && n > t.d) L.push({ ...t, dia: n, prev: true }); } }
+    if (t.rep) { let n = t.d, k = 0; while (k++ < 2000) { n = proxD(n, t.rep); if (n > b) break; if (n >= a && n > t.d) L.push({ ...t, dia: n, prev: true }); } }
   }
   return L.sort((x, y) => (x.dia + (x.h || '99')).localeCompare(y.dia + (y.h || '99')));
 }
@@ -726,7 +726,7 @@ document.addEventListener('click', async e => {
   if (d.pomo) { if (d.pomo === 'parar') return fimPomo(true); const m = +d.pomo; S.pomo = { ini: Date.now(), fim: Date.now() + m * 60000, dia: hoje() }; try { localStorage.setItem('painel-pomo', JSON.stringify(S.pomo)); } catch (_) {} tickPomo(); return desenha(); }
   if (d.est) return fila(() => { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); });
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
-  if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); await grava('prefs', 'prefs', p, ant); return toast(`Perfil "${n}" aplicado.`); }
+  if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); if (await grava('prefs', 'prefs', p, ant)) toast(`Perfil "${n}" aplicado.`); return; }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
 });
