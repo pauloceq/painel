@@ -129,6 +129,17 @@ h2{letter-spacing:-.01em}
 details.add>summary::-webkit-details-marker{display:none}
 details.add[open]>summary{display:none!important}
 details.add{margin:6px 0 4px}
+.cockpit{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;position:relative;overflow:hidden}
+.cockpit::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 22%,transparent),transparent 65%);pointer-events:none}
+.ring.big{width:100px;height:100px}.ring.big>span{width:82px;height:82px;display:flex;flex-direction:column;line-height:1.05}.ring.big b{font-weight:400;font-size:26px}.ring.big small{font-family:var(--sans,inherit);font-size:11px;color:var(--tx3)}
+.ck-dir{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--ln);padding-left:14px}
+.ck-dir button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;border-radius:8px}
+.ck-dir button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.ck-top{padding-bottom:10px;border-bottom:1px solid var(--ln)}.ck-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-bot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}.ck-v{font-family:var(--serif);font-size:clamp(14px,4.3vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ck-msg{grid-column:1/-1;margin-top:-2px}
+dialog.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--ln);margin:8px auto 0}
+.marcos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.marcos b{display:block;font-family:var(--serif);font-size:22px;font-weight:400}
 </style>
 </head>
 <body>
@@ -228,6 +239,8 @@ async function carrega0() {
 
 /* ===================== gravação (tabela do painel) ===================== */
 let desfazer = null, toastT = null;
+let filaG = Promise.resolve();
+const fila = fn => (filaG = filaG.then(fn, fn));
 async function grava(id, k, data, prev) {
   const row = { user_id: S.user.id, id, k, data, apagado: false };
   const { data: r, error } = await sb.from('painel_itens').upsert(row).select('id,k,data,updated_at').single();
@@ -285,6 +298,7 @@ function habDevido(h, d) {
   const w = dt(d).getDay(), f = h.freq || 'dia';
   if (f === 'uteis') return w > 0 && w < 6;
   if (f.startsWith('semana:')) return f.slice(7).split(',').map(Number).includes(w);
+  if (f.startsWith('cada:')) { const n = Math.max(2, +f.slice(5) || 2), ini = h.ini || d; return Math.round((dt(d) - dt(ini)) / 864e5) % n === 0; }
   return true;
 }
 function habSeq(h) {
@@ -373,6 +387,14 @@ function fechamento() {
   <h3>Amanhã</h3>${amanha.length ? amanha.slice(0, 5).map(t => `<div class="item"><span class="hr">${E(t.h || '—')}</span><span class="it"><b>${E(t.t)}</b></span></div>`).join('') : '<p class="cap">Nada marcado.</p>'}
   <h3>Uma linha sobre hoje</h3><textarea class="in" id="diario" rows="2" placeholder="O que foi bom? O que ficou?">${E(dia.texto || '')}</textarea><div class="acts"><button class="btn p s" data-diario="1">Salvar</button></div></div>`;
 }
+function marcos() {
+  const est = itensPI('estudo').reduce((s, x) => s + (+x.data.min || 0), 0) / 60, agua = itensPI('saude').reduce((s, x) => s + aguaMl(x.data), 0) / 1000;
+  const tarefas = S.rumo ? S.rumo.filter(r => r.k === 'tarefa').reduce((s, r) => s + (r.data.st === 1 ? 1 : 0) + ((r.data.feitos || []).length), 0) : 0;
+  const prox = (v, l) => l.find(x => x > v) || Math.ceil(v * 1.5);
+  const it = [['h de estudo', est, [10, 25, 50, 100, 200, 500]], ['L de água', agua, [50, 100, 250, 500, 1000]], ['tarefas feitas', tarefas, [25, 50, 100, 250, 500, 1000]]];
+  if (!est && !agua && !tarefas) return '';
+  return `<div class="card"><h2>Marcos acumulados</h2><div class="cap">Só soma, nunca zera. Um dia fora não apaga nada.</div><div class="marcos" style="margin-top:10px">${it.map(([n, v, l]) => { const a = prox(v, l); return `<div><b>${v >= 100 ? Math.round(v) : (Math.round(v * 10) / 10).toLocaleString('pt-BR')}</b><span class="cap">${n}</span><div class="bar"><div style="width:${Math.min(100, v / a * 100)}%"></div></div><span class="cap">próximo: ${a}</span></div>`; }).join('')}</div></div>`;
+}
 function retroSemana() {
   const h0 = hoje(), dias = [...Array(7)].map((_, i) => soma(h0, i - 6)), hs = habitosR();
   let dev = 0, fez = 0; for (const d of dias) for (const x of hs) if (habDevido(x, d)) { dev++; if ((x.log || []).includes(d)) fez++; }
@@ -439,7 +461,12 @@ function secInicio() {
     ...itensPI('concurso').filter(c => c.data.status === 'interesse' && c.data.inscricao && diasAte(c.data.inscricao) >= 0 && diasAte(c.data.inscricao) <= 7).map(c => [`inscrição ${c.data.nome}: ${relativo(c.data.inscricao)}`, 'warn', 'concursos']),
     [`${feitosHab}/${totalHab} hábitos`, feitosHab === totalHab && totalHab ? 'ok' : '', 'habitos']
   ].filter(Boolean);
-  return `<div class="card"><div class="hero"><div class="ring" style="--p:${score}" role="img" aria-label="Dia ${score}% em dia"><span>${score}%</span></div><div><div class="kl">Seu dia</div><div style="font-size:15px;line-height:1.45;margin-top:2px">${score >= 80 ? 'Ótimo ritmo. Falta pouco.' : score >= 40 ? 'Bom começo. Siga o foco abaixo.' : 'Comece pelo primeiro item do foco.'}</div><div class="cap" style="margin-top:4px">Loja ${selo('snap-loja')} · Planner ${selo('snap-planner')}</div></div></div></div>
+  const agora = new Date().toTimeString().slice(0, 5), proxF = ag.filter(t => t.h && t.h >= agora).sort((a, b) => a.h.localeCompare(b.h))[0], proxC = proxF || ag.find(t => !t.h) || ag[0];
+  const saldoV = fin.temDados ? fin.saldo : (pl && pl.mes ? +pl.mes.saldo : null);
+  return `<div class="card cockpit"><div class="ring big" style="--p:${score}" role="img" aria-label="Dia ${score}% em dia"><span><b>${score}%</b><small>${feitosHab + Math.min(focoFeitos, 3)}/${totalHab + Math.min(acoes.length, 3)}</small></span></div>
+   <div class="ck-dir"><button class="ck-top" data-sec="hoje"><span class="kl">${proxF || !proxC ? 'Próximo' : 'Pendente hoje'}</span><span class="ck-t">${proxC ? `${proxC.h ? `<b>${proxC.h}</b> · ` : ''}${E(proxC.t)}` : 'Agenda livre hoje'}</span></button>
+   <div class="ck-bot"><button data-sec="dinheiro"><span class="kl">Saldo do mês</span><span class="ck-v ${saldoV < 0 ? 'neg' : ''}">${saldoV == null ? '—' : BRL(saldoV)}</span></button><button data-sec="loja"><span class="kl">Lucro loja</span><span class="ck-v">${lucro == null ? '—' : BRL(lucro)}</span></button></div></div>
+   <div class="ck-msg cap">${score >= 80 ? 'Ótimo ritmo. Falta pouco.' : score >= 40 ? 'Bom começo. Siga as próximas ações.' : 'Comece pela primeira das próximas ações.'} · Loja ${selo('snap-loja')} · Planner ${selo('snap-planner')}</div></div>
   <div class="chips-h" role="list">${chips.map(([t, c, ir]) => `<button class="ca ${c}" data-sec="${ir}" role="listitem">${E(t)}</button>`).join('')}</div>
   ${novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : ''}
   ${new Date().getHours() >= 19 ? fechamento() : ''}
@@ -449,6 +476,7 @@ function secInicio() {
    <div style="margin-top:12px">${blocoAgua(true)}</div>
    <div class="acts"><button class="btn s" data-checkin="1">📝 Check-in rápido do dia</button></div>
   </div>
+  ${marcos()}
   <div class="kpis">
    ${kpi('Tarefas hoje · Rumo', INT(ag.length), `Próximos 7 dias: ${INT(agenda(soma(h0, 1), soma(h0, 7)).length)}`, 'hoje')}
    ${kpi('Hábitos hoje', `${feitosHab}/${hab.length}`, 'toque para marcar', 'habitos')}
@@ -494,7 +522,7 @@ function fluxo15() {
   const dia2 = s => Math.round(new Date(s + 'T12:00') / 864e5);
   for (const x of (pl && pl.pendentes) || []) { const d = x.data < h0 ? h0 : x.data; if (d > dias[14]) continue; (x.tipo === 'Receita' ? ent : sai)[d] = ((x.tipo === 'Receita' ? ent : sai)[d] || 0) + +x.valor; }
   const vis = ((pl && pl.pendentes) || []).map(x => [dia2(x.data), (+x.valor).toFixed(2)]);
-  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { if (vis.some(([d, v]) => v === t.a.toFixed(2) && Math.abs(d - dia2(t.v)) <= 3)) continue; const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
+  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { const mi = vis.findIndex(([d, v]) => v === t.a.toFixed(2) && Math.abs(d - dia2(t.v)) <= 3); if (mi >= 0) { vis.splice(mi, 1); continue; } const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
   let acc = 0; const pts = dias.map(d => (acc += (ent[d] || 0) - (sai[d] || 0)));
   const mx = Math.max(1, ...dias.map(d => Math.max(ent[d] || 0, sai[d] || 0))), mA = Math.max(1, ...pts.map(Math.abs));
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
@@ -588,10 +616,13 @@ function secLeituras() {
   ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
 }
 
-function tickPomo() { clearInterval(S.pomoT); S.pomoT = setInterval(() => { if (!S.pomo) return clearInterval(S.pomoT); const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim) fimPomo(); }, 1000); }
+function tickPomo() { clearInterval(S.pomoT); S.pomoT = setInterval(() => { if (!S.pomo) return clearInterval(S.pomoT); const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim && !S.pomoSalvando) fimPomo(); }, 1000); }
 function retomaPomo() { try { const p = JSON.parse(localStorage.getItem('painel-pomo') || 'null'); if (p && p.fim) { S.pomo = p; if (Date.now() >= p.fim) fimPomo(); else tickPomo(); } } catch (_) {} }
 function fmtPomo() { const r = Math.max(0, Math.round((S.pomo.fim - Date.now()) / 1000)); return `${pad(Math.floor(r / 60))}:${pad(r % 60)}`; }
-async function fimPomo(parcial) { if (!S.pomo) return; try { localStorage.removeItem('painel-pomo'); } catch (_) {} const min = Math.max(1, Math.round((Math.min(Date.now(), S.pomo.fim) - S.pomo.ini) / 60000)); const dia = S.pomo.dia || hoje(); clearInterval(S.pomoT); S.pomo = null; const k = 'estudo-' + dia, ant = snap(k); await grava(k, 'estudo', { min: ((ant || {}).min || 0) + min }, ant); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); toast(`${min} min de estudo registrados.`); }
+async function fimPomo(parcial) { if (!S.pomo || S.pomoSalvando) return; S.pomoSalvando = true; const p = S.pomo, min = Math.max(1, Math.round((Math.min(Date.now(), p.fim) - p.ini) / 60000)), dia = p.dia || hoje(); clearInterval(S.pomoT);
+  const ok = await fila(() => { const k = 'estudo-' + dia, ant = snap(k); return grava(k, 'estudo', { min: ((ant || {}).min || 0) + min }, ant); }); S.pomoSalvando = false;
+  if (!ok) { toast('Não salvou a sessão. Tente de novo em "Parar e registrar".'); tickPomo(); return; }
+  S.pomo = null; try { localStorage.removeItem('painel-pomo'); } catch (_) {} if (navigator.vibrate) navigator.vibrate([80, 60, 80]); toast(`${min} min de estudo registrados.`); desenha(); }
 function secAprendizado() {
   const h0 = hoje(), cursos = itensPI('curso').sort((a, b) => (b.data.prog || 0) - (a.data.prog || 0));
   const regs = itensPI('estudo').map(x => ({ dia: x.id.slice(7), min: +x.data.min || 0 }));
@@ -687,8 +718,7 @@ document.addEventListener('click', async e => {
   if (d.ml || d.mlx) {
     let add = +d.ml;
     if (d.mlx) { const v = prompt('Quantos ml?', '300'); if (!v) return; add = Math.round(+String(v).replace(',', '.')); if (!(add > 0)) return; }
-    const k = 'saude-' + hoje(), ant = snap(k), base = { ...(ant || {}) }; const atual = aguaMl(base); delete base.agua;
-    return grava(k, 'saude', { ...base, agua_ml: Math.max(0, atual + add) }, ant);
+    return fila(() => { const k = 'saude-' + hoje(), ant = snap(k), base = { ...(ant || {}) }; const atual = aguaMl(base); delete base.agua; return grava(k, 'saude', { ...base, agua_ml: Math.max(0, atual + add) }, ant); });
   }
   if (d.meta) { const m = S.pi.get(d.meta); if (!m) return; const at = +m.data.atual || 0; const nv = d.d === 'fim' ? +m.data.alvo : Math.max(0, at + +d.d); return grava(m.id, 'meta', { ...m.data, atual: nv }, m.data); }
   if (d.del) return apaga(d.del);
@@ -701,7 +731,7 @@ document.addEventListener('click', async e => {
   if (d.diario) { const k = 'diario-' + hoje(); return grava(k, 'diario', { texto: ($('#diario') || {}).value || '' }); }
   if (d.maisacoes) { S.maisAcoes = !S.maisAcoes; return desenha(); }
   if (d.pomo) { if (d.pomo === 'parar') return fimPomo(true); const m = +d.pomo; S.pomo = { ini: Date.now(), fim: Date.now() + m * 60000, dia: hoje() }; try { localStorage.setItem('painel-pomo', JSON.stringify(S.pomo)); } catch (_) {} tickPomo(); return desenha(); }
-  if (d.est) { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); }
+  if (d.est) return fila(() => { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); });
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
   if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); await grava('prefs', 'prefs', p, ant); return toast(`Perfil "${n}" aplicado.`); }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
@@ -718,11 +748,16 @@ document.addEventListener('change', async e => {
 });
 let buscaT = null;
 document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(desenha, 180); } });
+document.querySelectorAll('dialog.sheet').forEach(dl => {
+  dl.addEventListener('click', e => { if (e.target === dl) dl.close(''); });
+  let y0 = null; dl.addEventListener('touchstart', e => { y0 = dl.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  dl.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) dl.close(''); y0 = null; }, { passive: true });
+});
 $('#captura').addEventListener('close', async () => {
   const v = $('#captura').returnValue, t = $('#fCap').tarefa.value.trim();
   if (v === 'tarefa' && t) { window.open('https://pauloceq.github.io/rumo/#add?t=' + encodeURIComponent(t), '_blank'); toast('Tarefa enviada ao Rumo.'); }
-  else if (v === 'agua') { const k = 'saude-' + hoje(), ant = snap(k) || {}; await grava(k, 'saude', { ...ant, agua_ml: aguaMl(ant) + garrafa()[1] }, snap(k)); toast(`+${garrafa()[1]} ml de água.`); }
-  else if (v === 'estudo') { const k = 'estudo-' + hoje(), ant = snap(k); await grava(k, 'estudo', { min: ((ant || {}).min || 0) + 30 }, ant); toast('+30 min de estudo.'); }
+  else if (v === 'agua') { const ok = await fila(() => { const k = 'saude-' + hoje(), ant = snap(k) || {}; return grava(k, 'saude', { ...ant, agua_ml: aguaMl(ant) + garrafa()[1] }, snap(k)); }); if (ok) toast(`+${garrafa()[1]} ml de água.`); }
+  else if (v === 'estudo') { const ok = await fila(() => { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: ((ant || {}).min || 0) + 30 }, ant); }); if (ok) toast('+30 min de estudo.'); }
   else if (v === 'checkin') document.querySelector('[data-checkin]') ? document.querySelector('[data-checkin]').click() : (vai('inicio'), setTimeout(() => { const b = document.querySelector('[data-checkin]'); if (b) b.click(); }, 50));
   else if (v === 'nota') window.open('https://claude.ai/artifact/Tf7XguimHiNHNsc4j6nU17', '_blank');
 });
