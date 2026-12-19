@@ -141,6 +141,9 @@ details.add{margin:6px 0 4px}
 .ck-msg{grid-column:1/-1;margin-top:-2px}
 dialog.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--ln);margin:8px auto 0}
 .marcos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.marcos b{display:block;font-family:var(--serif);font-size:22px;font-weight:400}
+.resumo>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}.resumo>summary::-webkit-details-marker{display:none}
+.resumo>summary::after{content:"▾";color:var(--tx3);transition:transform .2s}.resumo[open]>summary::after{transform:rotate(180deg)}.resumo[open]>summary .cap{display:none}
+.resumo .card{background:none;border:0;box-shadow:none;padding:12px 0 0;margin:0;border-top:1px solid var(--ln);border-radius:0;margin-top:12px}
 </style>
 </head>
 <body>
@@ -469,18 +472,16 @@ function secInicio() {
    <div class="ck-bot"><button data-sec="dinheiro"><span class="kl">Saldo do mês</span><span class="ck-v ${saldoV < 0 ? 'neg' : ''}">${saldoV == null ? '—' : BRL(saldoV)}</span></button><button data-sec="loja"><span class="kl">Lucro loja</span><span class="ck-v">${lucro == null ? '—' : BRL(lucro)}</span></button></div></div>
    <div class="ck-msg cap">${score >= 80 ? 'Ótimo ritmo. Falta pouco.' : score >= 40 ? 'Bom começo. Siga as próximas ações.' : 'Comece pela primeira das próximas ações.'} · Loja ${selo('snap-loja')} · Planner ${selo('snap-planner')}</div></div>
   <div class="chips-h" role="list">${chips.map(([t, c, ir]) => `<button class="ca ${c}" data-sec="${ir}" role="listitem">${E(t)}</button>`).join('')}</div>
-  ${novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : ''}
   ${new Date().getHours() >= 19 ? fechamento() : ''}
-  ${[5, 6, 0].includes(new Date().getDay()) ? retroSemana() : ''}
   <div class="card"><h2>Próximas ações</h2><div class="cap">O que o painel recomenda agora, do mais urgente ao mais leve.</div>
    ${acoes.length ? acoes.slice(0, S.maisAcoes ? 12 : 4).map(x => `<div class="acao ${fs.has(x.chave) ? 'feito' : ''}"><span class="pri p${x.p}"></span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span>${x.tipo === 'rumo' ? `<input type="checkbox" class="chk" data-conc="${E(x.id)}" aria-label="Concluir no Rumo: ${E(x.titulo)}">` : `<button class="btn s" data-sec="${x.ir}" aria-label="Abrir ${E(x.ir)}">Abrir</button>`}</div>`).join('') + (acoes.length > 4 ? `<div class="acts"><button class="btn s" data-maisacoes="1">${S.maisAcoes ? 'Mostrar menos' : `Ver mais ${acoes.length - 4}`}</button></div>` : '') : vazio('Tudo em dia. Aproveite!')}
    <div style="margin-top:12px">${blocoAgua(true)}</div>
    <div class="acts"><button class="btn s" data-checkin="1">📝 Check-in rápido do dia</button></div>
   </div>
-  ${marcos()}
   <div class="grid">
    <div class="card"><h2>Hoje</h2>${linhaAgenda(ag, 'Nada marcado para hoje.')}</div>
    <div class="card"><h2>Próximas contas</h2>${contas.length ? contas.slice(0, 6).map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : ''}">${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag">${BRL(c.valor)}</span></div>`).join('') : vazio('Nenhuma conta pendente.')}</div>
+  ${(() => { const blocos = [novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : '', [5, 6, 0].includes(new Date().getDay()) ? retroSemana() : '', marcos()].filter(Boolean); return blocos.length ? `<details class="card resumo" ${S.resumoAberto ? 'open' : ''}><summary><h2 style="margin:0">Resumo, semana e marcos</h2><span class="cap">${novid.length ? `${novid.length} novidade${novid.length > 1 ? 's' : ''} · ` : ''}toque para abrir</span></summary>${blocos.join('')}</details>` : ''; })()}
   </div>`;
 }
 const CTX = { '': 'Tudo', trab: 'Trabalho', neg: 'Negócios', pes: 'Pessoal' };
@@ -740,6 +741,7 @@ document.addEventListener('change', async e => {
 });
 let buscaT = null;
 document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(desenha, 180); } });
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('resumo')) S.resumoAberto = e.target.open; }, true);
 document.querySelectorAll('dialog.sheet').forEach(dl => {
   dl.addEventListener('click', e => { if (e.target === dl) dl.close(''); });
   let y0 = null; dl.addEventListener('touchstart', e => { y0 = dl.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
