@@ -133,6 +133,12 @@ details.add{margin:6px 0 4px}
 </head>
 <body>
 <div id="app"></div>
+<dialog class="sheet" id="captura"><form method="dialog" id="fCap" style="padding:20px 18px calc(20px + env(safe-area-inset-bottom))"><h2>Registro rápido</h2>
+<label class="form" style="grid-template-columns:1fr"><span class="cap">Nova tarefa no Rumo (aceita "amanhã 10h ~FIEMG !!")</span><input class="in" name="tarefa" placeholder="Ex.: Ligar pro Renan amanhã 10h" autocomplete="off"></label>
+<div class="acts"><button class="btn p" value="tarefa">Criar tarefa</button></div>
+<div class="cap" style="margin-top:14px">Um toque</div>
+<div class="acts"><button class="btn s" value="agua">+1 garrafa</button><button class="btn s" value="estudo">+30 min estudo</button><button class="btn s" value="checkin">Check-in</button><button class="btn s" value="nota">Nota no Segundo cérebro</button></div>
+<div class="acts" style="margin-top:14px"><button class="btn s" value="">Fechar</button></div></form></dialog>
 <dialog class="sheet" id="checkin"><form method="dialog" id="fCheck" style="padding:20px 18px calc(20px + env(safe-area-inset-bottom))"><h2>Check-in do dia</h2><div class="cap">Leva 15 segundos. Deixe em branco o que não quiser registrar.</div>
 <div class="form" style="grid-template-columns:1fr 1fr"><label>Sono (h)<input class="in" name="sono" type="number" step="0.5" min="0" max="24" inputmode="decimal"></label><label>Peso (kg)<input class="in" name="peso" type="number" step="0.1" min="0" inputmode="decimal"></label><label>Treino (min)<input class="in" name="treino" type="number" step="5" min="0" inputmode="numeric"></label><label>Estudo (min)<input class="in" name="estudo" type="number" step="5" min="0" inputmode="numeric"></label></div>
 <div class="acts"><button class="btn p" value="ok">Salvar</button><button class="btn" value="cancel" formnovalidate>Fechar</button></div></form></dialog>
@@ -155,7 +161,11 @@ const IC = {
   loja: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>',
   mais: '<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>'
 };
-const PRINCIPAIS = ['inicio', 'hoje', 'dinheiro', 'loja'];
+const BARRA0 = ['hoje', 'dinheiro', 'loja'];
+let PRINCIPAIS = ['inicio', ...BARRA0];
+const barra = () => { const b = (snap('prefs') || {}).barra; return ['inicio', ...((Array.isArray(b) && b.length === 3) ? b : BARRA0)]; };
+const icone = s => IC[s] || `<span style="font-size:19px;line-height:1">${(SECS.find(x => x[0] === s) || [, '•'])[1]}</span>`;
+const PERFIS = { completo: ['Completo', null, BARRA0], estudos: ['Estudos e concursos', ['hoje', 'habitos', 'aprendizado', 'concursos', 'leituras', 'saude', 'notas', 'metas'], ['hoje', 'aprendizado', 'concursos']], negocios: ['Loja e caixa', ['hoje', 'dinheiro', 'loja', 'fisk', 'senai', 'metas', 'notas'], ['hoje', 'dinheiro', 'loja']] };
 const META_SONO = 7;
 const GARRAFAS = { 'qf-473': ['Stanley QuickFlip 473 ml', 473], 'qf-709': ['Stanley QuickFlip 709 ml', 709], 'qf-1065': ['Stanley QuickFlip 1,06 L', 1065] };
 const garrafa = () => { const p = (snap('prefs') || {}); return GARRAFAS[p.garrafa] || GARRAFAS['qf-709']; };
@@ -481,15 +491,16 @@ function secDinheiro() {
 function fluxo15() {
   const h0 = hoje(), dias = [...Array(15)].map((_, i) => soma(h0, i)), pl = snap('snap-planner'), C = finCats(), isX = t => !!(C[t.c] && C[t.c].x);
   const ent = {}, sai = {};
-  for (const x of (pl && pl.pendentes) || []) { const d = x.data < h0 ? h0 : x.data; (x.tipo === 'Receita' ? ent : sai)[d] = ((x.tipo === 'Receita' ? ent : sai)[d] || 0) + +x.valor; }
-  const vis = new Set(((pl && pl.pendentes) || []).map(x => x.data + '|' + (+x.valor).toFixed(2)));
-  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { if (vis.has(t.v + '|' + t.a.toFixed(2))) continue; const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
+  const dia2 = s => Math.round(new Date(s + 'T12:00') / 864e5);
+  for (const x of (pl && pl.pendentes) || []) { const d = x.data < h0 ? h0 : x.data; if (d > dias[14]) continue; (x.tipo === 'Receita' ? ent : sai)[d] = ((x.tipo === 'Receita' ? ent : sai)[d] || 0) + +x.valor; }
+  const vis = ((pl && pl.pendentes) || []).map(x => [dia2(x.data), (+x.valor).toFixed(2)]);
+  for (const t of S.finTx.filter(t => t.st === 2 && !t.k && !isX(t))) { if (vis.some(([d, v]) => v === t.a.toFixed(2) && Math.abs(d - dia2(t.v)) <= 3)) continue; const d = t.v < h0 ? h0 : t.v; if (d > dias[14]) continue; (t.t === 1 ? ent : sai)[d] = ((t.t === 1 ? ent : sai)[d] || 0) + t.a; }
   let acc = 0; const pts = dias.map(d => (acc += (ent[d] || 0) - (sai[d] || 0)));
   const mx = Math.max(1, ...dias.map(d => Math.max(ent[d] || 0, sai[d] || 0))), mA = Math.max(1, ...pts.map(Math.abs));
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
   const bars = dias.map((d, i) => `<rect x="${i * bw + 4}" y="${Y0 - (ent[d] || 0) / mx * (Y0 - 14)}" width="${bw - 8}" height="${(ent[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--ac)" opacity=".75"><title>${DM(d)} entra ${BRL(ent[d] || 0)}</title></rect><rect x="${i * bw + 4}" y="${Y0}" width="${bw - 8}" height="${(sai[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--bad)" opacity=".7"><title>${DM(d)} sai ${BRL(sai[d] || 0)}</title></rect>`).join('');
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)} ${(Y0 - v / mA * (Y0 - 14)).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2"/><text x="2" y="${H - 2}">${DM(dias[0])}</text><text x="${W - 2}" y="${H - 2}" text-anchor="end">${DM(dias[14])}</text></svg><div class="cap">Acumulado em 15 dias: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2"/><text x="${W - 2}" y="${Y0 - 4}" text-anchor="end">R$ 0</text><text x="2" y="${H - 2}">${DM(dias[0])}</text><text x="${W - 2}" y="${H - 2}" text-anchor="end">${DM(dias[14])}</text></svg><div class="cap">Acumulado em 15 dias: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></div>`;
 }
 function secLoja() {
   const l = snap('snap-loja');
@@ -577,8 +588,10 @@ function secLeituras() {
   ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
 }
 
+function tickPomo() { clearInterval(S.pomoT); S.pomoT = setInterval(() => { if (!S.pomo) return clearInterval(S.pomoT); const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim) fimPomo(); }, 1000); }
+function retomaPomo() { try { const p = JSON.parse(localStorage.getItem('painel-pomo') || 'null'); if (p && p.fim) { S.pomo = p; if (Date.now() >= p.fim) fimPomo(); else tickPomo(); } } catch (_) {} }
 function fmtPomo() { const r = Math.max(0, Math.round((S.pomo.fim - Date.now()) / 1000)); return `${pad(Math.floor(r / 60))}:${pad(r % 60)}`; }
-async function fimPomo(parcial) { if (!S.pomo) return; const min = Math.max(1, Math.round((Math.min(Date.now(), S.pomo.fim) - S.pomo.ini) / 60000)); clearInterval(S.pomoT); S.pomo = null; const k = 'estudo-' + hoje(), ant = snap(k); await grava(k, 'estudo', { min: ((ant || {}).min || 0) + min }, ant); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); toast(`${min} min de estudo registrados.`); }
+async function fimPomo(parcial) { if (!S.pomo) return; try { localStorage.removeItem('painel-pomo'); } catch (_) {} const min = Math.max(1, Math.round((Math.min(Date.now(), S.pomo.fim) - S.pomo.ini) / 60000)); const dia = S.pomo.dia || hoje(); clearInterval(S.pomoT); S.pomo = null; const k = 'estudo-' + dia, ant = snap(k); await grava(k, 'estudo', { min: ((ant || {}).min || 0) + min }, ant); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); toast(`${min} min de estudo registrados.`); }
 function secAprendizado() {
   const h0 = hoje(), cursos = itensPI('curso').sort((a, b) => (b.data.prog || 0) - (a.data.prog || 0));
   const regs = itensPI('estudo').map(x => ({ dia: x.id.slice(7), min: +x.data.min || 0 }));
@@ -623,8 +636,12 @@ function secNotas() {
 }
 function secPersonalizar() {
   const p = prefs();
-  return `<div class="card"><h2>Escolha o seu painel</h2><div class="cap">Desligue o que não usa. Fica salvo na sua conta, em qualquer aparelho.</div>
+  const opts = SECS.filter(([s]) => !['inicio', 'personalizar', 'mais'].includes(s));
+  const bar = barra().slice(1);
+  return `<div class="card"><h2>Perfis prontos</h2><div class="cap">Um toque liga as seções certas e monta a barra de baixo. Dá para ajustar depois.</div><div class="acts">${Object.entries(PERFIS).map(([k, [n]]) => `<button class="btn s" data-perfil="${k}">${E(n)}</button>`).join('')}</div></div>
+  <div class="card"><h2>Escolha o seu painel</h2><div class="cap">Desligue o que não usa. Fica salvo na sua conta, em qualquer aparelho.</div>
   <form id="fPrefs" style="margin-top:8px">${SECS.filter(([s]) => s !== 'inicio' && s !== 'personalizar').map(([s, ic, n]) => `<label class="item"><span class="it">${ic} ${E(n)}</span><input type="checkbox" class="chk" name="${s}" ${p[s] !== false ? 'checked' : ''}></label>`).join('')}
+  <div class="cap" style="margin-top:12px">Barra de baixo (além do Início)</div><div class="form" style="grid-template-columns:repeat(3,1fr)">${[0, 1, 2].map(i => `<select class="in" name="barra${i}" aria-label="Atalho ${i + 2} da barra">${opts.map(([s, ic, n]) => `<option value="${s}" ${bar[i] === s ? 'selected' : ''}>${ic} ${E(n)}</option>`).join('')}</select>`).join('')}</div>
   <label class="form" style="grid-template-columns:1fr"><span class="cap">Abrir o app em</span><select class="in" name="inicial">${SECS.filter(([s]) => s !== 'personalizar').map(([s, , n]) => `<option value="${s}" ${(p.inicial || 'inicio') === s ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label>
   <label class="form" style="grid-template-columns:1fr"><span class="cap">Minha garrafa de água</span><select class="in" name="garrafa">${Object.entries(GARRAFAS).map(([k, g]) => `<option value="${k}" ${(p.garrafa || 'qf-709') === k ? 'selected' : ''}>${E(g[0])}</option>`).join('')}</select></label>
   <label class="form" style="grid-template-columns:1fr"><span class="cap">Meta de água por dia (ml)</span><input class="in" type="number" name="metaAgua" min="500" step="100" value="${metaAguaMl()}"></label>
@@ -641,6 +658,7 @@ function desenha() {
   if (!S.user) return;
   const p = prefs();
   document.documentElement.classList.toggle('claro', p.tema === 'claro'); document.documentElement.classList.toggle('escuro', p.tema === 'escuro');
+  PRINCIPAIS = barra();
   if (!secLigada(S.sec)) S.sec = 'inicio';
   const upd = [snap('snap-loja'), snap('snap-planner')].filter(x => x && x.em).sort((a, b) => new Date(a.em) - new Date(b.em))[0];
   const em = upd && upd.em ? new Date(upd.em) : null, velho = em && (Date.now() - em) > 18 * 3600e3;
@@ -648,9 +666,9 @@ function desenha() {
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
-  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? ` · <span class="${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></header>
+  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? ` · <span class="${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
   <div class="sec">${corpo}</div></div>
-  <nav class="tabs" role="tablist">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" role="tab" data-sec="${s}" aria-selected="${S.sec === s}"><span class="ic">${IC[s]}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" role="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}"><span class="ic">${IC.mais}</span>Mais</button></nav>`;
+  <nav class="tabs" aria-label="Seções">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" data-sec="${s}" aria-selected="${S.sec === s}" ${S.sec === s ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${icone(s)}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}" ${!PRINCIPAIS.includes(S.sec) ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${IC.mais}</span>Mais</button></nav>`;
   if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (_) {} } }
 }
 function secMais() {
@@ -678,12 +696,14 @@ document.addEventListener('click', async e => {
   if (d.lst) { const l = S.pi.get(d.lst); return grava(l.id, 'livro', { ...l.data, status: d.st, ...(d.st === 'lido' ? { pagina: l.data.paginas || l.data.pagina, fim: hoje() } : { pagina: 0 }) }, l.data); }
   if (d.nota) { const l = S.pi.get(d.nota); return grava(l.id, 'livro', { ...l.data, nota: +d.n }, l.data); }
   if (d.rev) { const c = S.pi.get(d.rev); const as = (c.data.assuntos || []).map(x => ({ ...x })), a = as[+d.i]; const INT_ = [1, 7, 30, 60, 120]; a.etapa = d.errei ? 1 : (a.etapa || 0) + 1; a.erros = (a.erros || 0) + (d.errei ? 1 : 0); a.prox = soma(hoje(), INT_[Math.min(a.etapa - 1, 4)]); if (navigator.vibrate) navigator.vibrate(10); return grava(c.id, 'concurso', { ...c.data, assuntos: as }, c.data); }
+  if (d.cap) { const dl = $('#captura'); $('#fCap').reset(); dl.showModal(); return; }
   if (d.checkin) { const dl = $('#checkin'), hj = snap('saude-' + hoje()) || {}, f = $('#fCheck'); f.sono.value = hj.sono ?? ''; f.peso.value = hj.peso ?? ''; f.treino.value = hj.treino ?? ''; f.estudo.value = (snap('estudo-' + hoje()) || {}).min || ''; dl.showModal(); return; }
   if (d.diario) { const k = 'diario-' + hoje(); return grava(k, 'diario', { texto: ($('#diario') || {}).value || '' }); }
   if (d.maisacoes) { S.maisAcoes = !S.maisAcoes; return desenha(); }
-  if (d.pomo) { if (d.pomo === 'parar') return fimPomo(true); const m = +d.pomo; S.pomo = { ini: Date.now(), fim: Date.now() + m * 60000 }; S.pomoT = setInterval(() => { const el = $('#pomo'); if (el) el.textContent = fmtPomo(); if (Date.now() >= S.pomo.fim) fimPomo(); }, 1000); return desenha(); }
+  if (d.pomo) { if (d.pomo === 'parar') return fimPomo(true); const m = +d.pomo; S.pomo = { ini: Date.now(), fim: Date.now() + m * 60000, dia: hoje() }; try { localStorage.setItem('painel-pomo', JSON.stringify(S.pomo)); } catch (_) {} tickPomo(); return desenha(); }
   if (d.est) { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); }
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
+  if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); await grava('prefs', 'prefs', p, ant); return toast(`Perfil "${n}" aplicado.`); }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
 });
@@ -698,6 +718,14 @@ document.addEventListener('change', async e => {
 });
 let buscaT = null;
 document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(desenha, 180); } });
+$('#captura').addEventListener('close', async () => {
+  const v = $('#captura').returnValue, t = $('#fCap').tarefa.value.trim();
+  if (v === 'tarefa' && t) { window.open('https://pauloceq.github.io/rumo/#add?t=' + encodeURIComponent(t), '_blank'); toast('Tarefa enviada ao Rumo.'); }
+  else if (v === 'agua') { const k = 'saude-' + hoje(), ant = snap(k) || {}; await grava(k, 'saude', { ...ant, agua_ml: aguaMl(ant) + garrafa()[1] }, snap(k)); toast(`+${garrafa()[1]} ml de água.`); }
+  else if (v === 'estudo') { const k = 'estudo-' + hoje(), ant = snap(k); await grava(k, 'estudo', { min: ((ant || {}).min || 0) + 30 }, ant); toast('+30 min de estudo.'); }
+  else if (v === 'checkin') document.querySelector('[data-checkin]') ? document.querySelector('[data-checkin]').click() : (vai('inicio'), setTimeout(() => { const b = document.querySelector('[data-checkin]'); if (b) b.click(); }, 50));
+  else if (v === 'nota') window.open('https://claude.ai/artifact/Tf7XguimHiNHNsc4j6nU17', '_blank');
+});
 $('#checkin').addEventListener('close', async () => {
   const dl = $('#checkin'); if (dl.returnValue !== 'ok') return;
   const f = $('#fCheck'), num = x => x === '' ? null : +x, k = 'saude-' + hoje(), ant = snap(k) || {};
@@ -707,7 +735,7 @@ $('#checkin').addEventListener('close', async () => {
   if (ok) toast('Check-in salvo.');
 });
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'fCheck') return;
+  if (e.target.id === 'fCheck' || e.target.id === 'fCap') return;
   if (e.target.dataset.addass) { e.preventDefault(); const c = S.pi.get(e.target.dataset.addass), nome = e.target.ass.value.trim(); if (!nome || !c) return; return grava(c.id, 'concurso', { ...c.data, assuntos: [...(c.data.assuntos || []), { nome, etapa: 0, prox: '' }] }, c.data); }
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), num = x => x === '' || x == null ? null : +x;
   if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim() }, null);
@@ -715,7 +743,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fCurso') return grava('curso-' + uid(), 'curso', { titulo: v.titulo.trim(), onde: (v.onde || '').trim(), tema: v.tema, prog: 0, ini: hoje() }, null);
   if (f.id === 'fConc') return grava('concurso-' + uid(), 'concurso', { nome: v.nome.trim(), cargo: (v.cargo || '').trim(), banca: (v.banca || '').trim(), inscricao: v.inscricao || '', prova: v.prova || '', taxa: num(v.taxa), link: (v.link || '').trim(), status: 'interesse' }, null);
   if (f.id === 'fSaude') { if (!v.dia) return; const k = 'saude-' + v.dia, ant = snap(k); const nv = { ...(ant || {}) }; for (const c of ['sono', 'treino', 'passos', 'peso']) if (v[c] !== '' && v[c] != null) nv[c] = num(v[c]); return grava(k, 'saude', nv, ant); }
-  if (f.id === 'fPrefs') { const p = { inicial: v.inicial, tema: v.tema, garrafa: v.garrafa, metaAgua: +v.metaAgua || 2500 }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
+  if (f.id === 'fPrefs') { const b = [v.barra0, v.barra1, v.barra2]; const p = { inicial: v.inicial, tema: v.tema, garrafa: v.garrafa, metaAgua: +v.metaAgua || 2500, barra: new Set(b).size === 3 ? b : BARRA0 }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
   if (f.id === 'fLogin') {
     const { error } = await sb.auth.signInWithPassword({ email: v.email.trim(), password: v.senha });
     if (error) { $('#loginErro').textContent = 'E-mail ou senha não conferem.'; return; }
@@ -751,7 +779,7 @@ async function gravaPorLink() {
   const gravou = await gravaPorLink();
   const h = location.hash.slice(1);
   desenha();
-  await carrega();
+  await carrega(); retomaPomo();
   const p = prefs();
   S.sec = SECS.some(x => x[0] === h) || h === 'mais' ? h : (!gravou && p.inicial) || 'inicio';
   desenha();
