@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Painel da vida</title>
-<meta name="theme-color" content="#140E0A">
+<meta name="theme-color" content="#0B1210">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Painel">
 <style>
-:root{--bg:#FAF7F2;--bg2:#F1ECE4;--card:#fff;--tx:#1d1a17;--tx2:#6b635b;--tx3:#9a9189;--ln:#e6dfd5;--ac:#C27A2C;--ac2:#E8A048;--ok:#2f8a4c;--warn:#b7791f;--bad:#c0392b;--r:14px;--serif:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#140E0A;--bg2:#1E1712;--card:#211913;--tx:#F3ECE3;--tx2:#B5A99C;--tx3:#857a6f;--ln:#33291f;--ac:#E8A048;--ac2:#F5D6A0;--ok:#5cc07a;--warn:#e6b450;--bad:#ef6b5b}}
-:root.claro{--bg:#FAF7F2;--bg2:#F1ECE4;--card:#fff;--tx:#1d1a17;--tx2:#6b635b;--tx3:#9a9189;--ln:#e6dfd5;--ac:#C27A2C;--ok:#2f8a4c;--warn:#b7791f;--bad:#c0392b}
-:root.escuro{--bg:#140E0A;--bg2:#1E1712;--card:#211913;--tx:#F3ECE3;--tx2:#B5A99C;--tx3:#857a6f;--ln:#33291f;--ac:#E8A048;--ok:#5cc07a;--warn:#e6b450;--bad:#ef6b5b}
+:root{--bg:#F3F7F4;--bg2:#E7EFEA;--card:#FFFFFF;--tx:#10201A;--tx2:#566B62;--tx3:#8FA399;--ln:#DCE7E0;--ac:#0F9D6B;--ac2:#34C38F;--acs:#E3F5EC;--ok:#0F9D6B;--warn:#C27C0E;--bad:#D14343;--r:18px;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;--sh:0 1px 2px rgba(16,32,26,.04),0 4px 16px rgba(16,32,26,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1210;--bg2:#13201B;--card:#111C18;--tx:#E8F2ED;--tx2:#9DB3A9;--tx3:#5F776C;--ln:#1E2E27;--ac:#34C38F;--ac2:#6EE7B7;--acs:#123326;--ok:#4ADE80;--warn:#F5B94A;--bad:#F87171;--sh:none}}
+:root.claro{--bg:#F3F7F4;--bg2:#E7EFEA;--card:#FFFFFF;--tx:#10201A;--tx2:#566B62;--tx3:#8FA399;--ln:#DCE7E0;--ac:#0F9D6B;--ac2:#34C38F;--acs:#E3F5EC;--ok:#0F9D6B;--warn:#C27C0E;--bad:#D14343;--sh:0 1px 2px rgba(16,32,26,.04),0 4px 16px rgba(16,32,26,.05)}
+:root.escuro{--bg:#0B1210;--bg2:#13201B;--card:#111C18;--tx:#E8F2ED;--tx2:#9DB3A9;--tx3:#5F776C;--ln:#1E2E27;--ac:#34C38F;--ac2:#6EE7B7;--acs:#123326;--ok:#4ADE80;--warn:#F5B94A;--bad:#F87171;--sh:none}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:15px;-webkit-text-size-adjust:100%}
 a{color:var(--ac)}
@@ -25,10 +25,10 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
 h1{font-family:var(--serif);font-weight:400;font-size:28px;margin:2px 0 0}
 h2{font-size:16px;font-weight:600;margin:0 0 4px}
 h3{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--tx2);text-transform:uppercase;letter-spacing:.04em}
-.tom{font-size:15px;line-height:1.5;margin:0 0 14px}
+.tom{font-size:15px;line-height:1.5;margin:0;padding:14px 16px;border-radius:var(--r);background:linear-gradient(135deg,var(--acs),transparent 80%);border:1px solid var(--ln)}
 .sec{display:flex;flex-direction:column;gap:14px}
 .sec[hidden]{display:none}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:18px;min-width:0;box-shadow:var(--sh)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .kpi{cursor:pointer}
@@ -58,7 +58,8 @@ h3{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--tx2);text-transf
 .hb .tr>div{height:100%;background:var(--ac);border-radius:4px}
 .hb .vl{font-variant-numeric:tabular-nums;white-space:nowrap}
 .btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--card);cursor:pointer}
-.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){.btn.p{color:#06120D}}:root.escuro .btn.p{color:#06120D}:root.claro .btn.p{color:#fff}
 .btn.s{min-height:36px;padding:6px 10px;font-size:13px}
 .btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -73,11 +74,12 @@ td.n,th.n{text-align:right}
 .tw{overflow-x:auto}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .chip{border:1px solid var(--ln);background:transparent;border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13px}
-.chip[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.chip[aria-pressed="true"]{background:var(--acs);color:var(--ac);border-color:var(--ac)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tab{flex:1;max-width:110px;border:0;background:transparent;padding:6px 2px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--tx2)}
 .tab .ic{font-size:20px;line-height:1}
 .tab[aria-selected="true"]{color:var(--ac);font-weight:600}
+.tab[aria-selected="true"] .ic{background:var(--acs);border-radius:99px;padding:3px 14px}
 .mais{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .mais .btn{text-align:left}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--tx);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:20;font-size:13px}
@@ -408,7 +410,7 @@ function graficoSaude(ds) {
   const X = d => m.l + (dt(d) - x0) / span * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
   const serie = (k, cor) => { const p = r.filter(d => d[k] != null && d[k] !== ''); return `<path d="${p.map((d, i) => (i ? 'L' : 'M') + X(d.dia).toFixed(1) + ' ' + Y(+d[k]).toFixed(1)).join('')}" fill="none" stroke="${cor}" stroke-width="2"/>` + p.map(d => `<circle cx="${X(d.dia).toFixed(1)}" cy="${Y(+d[k]).toFixed(1)}" r="3" fill="${cor}"><title>${DM(d.dia)}: ${d[k]}</title></circle>`).join(''); };
   const ref = (v, t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--tx3)" stroke-dasharray="4 4"/><text x="${m.l + 4}" y="${Y(v) - 4}">${t}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sono e água nos últimos 30 dias">${ref(META_SONO, 'meta sono')}${ref(META_AGUA, 'meta água')}${serie('sono', 'var(--ac)')}${serie('agua', '#5b8def')}<text x="${m.l}" y="${H - 6}">${DM(r[0].dia)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${DM(r[r.length - 1].dia)}</text><text x="${W - m.r}" y="12" text-anchor="end">— sono  — água</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sono e água nos últimos 30 dias">${ref(META_SONO, 'meta sono')}${ref(META_AGUA, 'meta água')}${serie('sono', 'var(--ac)')}${serie('agua', '#60A5FA')}<text x="${m.l}" y="${H - 6}">${DM(r[0].dia)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${DM(r[r.length - 1].dia)}</text><text x="${W - m.r}" y="12" text-anchor="end">— sono  — água</text></svg>`;
 }
 function secLeituras() {
   const ls = itensPI('livro');
