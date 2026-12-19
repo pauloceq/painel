@@ -105,7 +105,7 @@ const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession
 const SECS = [
   ['inicio', '🏠', 'Início'], ['hoje', '📅', 'Hoje'], ['dinheiro', '💰', 'Dinheiro'], ['loja', '☕', 'Loja'],
   ['senai', '🏢', 'SENAI'], ['fisk', '🏫', 'Fisk'], ['habitos', '✅', 'Hábitos'], ['metas', '🎯', 'Metas 2027'],
-  ['saude', '💧', 'Saúde'], ['leituras', '📚', 'Leituras'], ['notas', '🧠', 'Notas'], ['personalizar', '⚙️', 'Personalizar']
+  ['saude', '💧', 'Saúde'], ['leituras', '📚', 'Leituras'], ['aprendizado', '🎓', 'Aprendizado'], ['concursos', '📝', 'Concursos'], ['notas', '🧠', 'Notas'], ['personalizar', '⚙️', 'Personalizar']
 ];
 const PRINCIPAIS = ['inicio', 'hoje', 'dinheiro', 'loja'];
 const META_AGUA = 8, META_SONO = 7;
@@ -285,7 +285,7 @@ function secInicio() {
   const feitosHab = hab.filter(h => (h.log || []).includes(h0)).length;
   const atras = contas.filter(c => diasAte(c.data) < 0), prox = contas.filter(c => diasAte(c.data) >= 0 && diasAte(c.data) <= 2);
   const est = loja && loja.resumo ? +loja.resumo.estoque_abaixo_minimo || 0 : 0;
-  const tom = [ag.length ? `${ag.length} ${ag.length === 1 ? 'compromisso' : 'compromissos'}` : 'agenda livre', atras.length ? `${atras.length} ${atras.length === 1 ? 'conta atrasada' : 'contas atrasadas'}` : '', prox.length ? `${prox.length} ${prox.length === 1 ? 'conta vence' : 'contas vencem'} em 2 dias` : '', est ? `${est} itens com estoque baixo` : '', `${feitosHab} de ${hab.length} hábitos`].filter(Boolean).join(' · ');
+  const tom = [ag.length ? `${ag.length} ${ag.length === 1 ? 'compromisso' : 'compromissos'}` : 'agenda livre', atras.length ? `${atras.length} ${atras.length === 1 ? 'conta atrasada' : 'contas atrasadas'}` : '', prox.length ? `${prox.length} ${prox.length === 1 ? 'conta vence' : 'contas vencem'} em 2 dias` : '', est ? `${est} itens com estoque baixo` : '', ...itensPI('concurso').filter(c => c.data.status === 'interesse' && c.data.inscricao && diasAte(c.data.inscricao) >= 0 && diasAte(c.data.inscricao) <= 7).map(c => `inscrição ${c.data.nome} ${relativo(c.data.inscricao).replace('atrasada', 'encerrada')}`), `${feitosHab} de ${hab.length} hábitos`].filter(Boolean).join(' · ');
   // foco
   const foco = [];
   const t1 = ag.filter(t => t.h).sort((a, b) => a.h.localeCompare(b.h))[0] || ag[0];
@@ -419,6 +419,35 @@ function secLeituras() {
   <form class="form" id="fLivro"><label>Livro<input class="in" name="titulo" required></label><label>Autor<input class="in" name="autor"></label><label>Situação<select class="in" name="status"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select></label><label>Páginas<input class="in" type="number" name="paginas" min="1"></label><button class="btn p">Adicionar livro</button></form>
   ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
 }
+
+function secAprendizado() {
+  const h0 = hoje(), cursos = itensPI('curso').sort((a, b) => (b.data.prog || 0) - (a.data.prog || 0));
+  const regs = itensPI('estudo').map(x => ({ dia: x.id.slice(7), min: +x.data.min || 0 }));
+  const semana = regs.filter(r => r.dia > soma(h0, -7)).reduce((s, r) => s + r.min, 0), hojeMin = (regs.find(r => r.dia === h0) || {}).min || 0;
+  const tl = agenda(h0, soma(h0, 30), t => /estudo|curso|puc|aula/i.test(nomeLista(t.l)) || /curso|aula|estudar|estudo/i.test(t.t || ''));
+  const dias = [...Array(14)].map((_, i) => soma(h0, i - 13)), mx = Math.max(30, ...dias.map(d => (regs.find(r => r.dia === d) || {}).min || 0));
+  return `<div class="kpis">${kpi('Estudo hoje', `${INT(hojeMin)} min`, '', 'aprendizado')}${kpi('Últimos 7 dias', `${(semana / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`, `${regs.filter(r => r.dia > soma(h0, -7) && r.min > 0).length} dias com estudo`, 'aprendizado')}${kpi('Cursos em andamento', INT(cursos.filter(c => (c.data.prog || 0) < 100).length), `${cursos.filter(c => (c.data.prog || 0) >= 100).length} concluídos`, 'aprendizado')}</div>
+  <div class="card"><h2>Registrar estudo de hoje</h2><div class="acts">${[15, 30, 60].map(m => `<button class="btn ${m === 30 ? 'p' : ''} s" data-est="${m}">+${m} min</button>`).join('')}<button class="btn s" data-est="-15">−15</button></div>
+  <div style="display:flex;gap:4px;align-items:flex-end;height:70px;margin-top:14px" role="img" aria-label="Minutos de estudo nos últimos 14 dias">${dias.map(d => { const m = (regs.find(r => r.dia === d) || {}).min || 0; return `<div title="${DM(d)}: ${m} min" style="flex:1;height:${Math.max(3, m / mx * 100)}%;background:${m ? 'var(--ac)' : 'var(--bg2)'};border-radius:4px 4px 2px 2px"></div>`; }).join('')}</div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>hoje</span></div></div>
+  <div class="card"><h2>Cursos e trilhas</h2>
+  <form class="form" id="fCurso"><label>Curso<input class="in" name="titulo" required placeholder="Ex.: Revit MEP"></label><label>Onde<input class="in" name="onde" placeholder="Udemy, PUC, YouTube…"></label><label>Tema<select class="in" name="tema">${['BIM', 'Lean', 'Obra', 'Gestão', 'Finanças', 'Idiomas', 'Tecnologia', 'Outro'].map(t => `<option>${t}</option>`).join('')}</select></label><button class="btn p">Adicionar</button></form>
+  ${cursos.map(c => { const d = c.data, pr = Math.min(100, +d.prog || 0); return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag">${E(d.tema || '')} · ${pr}%</span></div><span class="im">${E(d.onde || '')}</span><div class="bar"><div style="width:${pr}%"></div></div><div class="acts"><button class="btn p s" data-cur="${E(c.id)}" data-d="10">+10%</button><button class="btn s" data-cur="${E(c.id)}" data-d="-10">−10%</button><button class="btn s" data-cur="${E(c.id)}" data-d="fim">Concluí</button><button class="btn s" data-del="${E(c.id)}">Remover</button></div></div>`; }).join('') || vazio('Nenhum curso ainda.')}</div>
+  <div class="card"><h2>Tarefas de estudo · Rumo</h2>${linhaAgenda(tl, 'Nenhuma tarefa de estudo nos próximos 30 dias.')}</div>`;
+}
+const STC = { interesse: 'De olho', inscrito: 'Inscrito', estudando: 'Estudando', prova: 'Prova feita', resultado: 'Resultado saiu' };
+function secConcursos() {
+  const h0 = hoje(), cs = itensPI('concurso').sort((a, b) => String(a.data.prova || a.data.inscricao || '9').localeCompare(String(b.data.prova || b.data.inscricao || '9')));
+  const tl = agenda(h0, soma(h0, 90), t => /concurso|edital|inscri/i.test(t.t || ''));
+  const prox = cs.find(c => c.data.prova && c.data.prova >= h0);
+  return `${prox ? `<div class="card" style="background:linear-gradient(135deg,var(--acs),var(--card))"><div class="kl">Próxima prova</div><div class="kv">${diasAte(prox.data.prova) === 0 ? 'Hoje!' : `${diasAte(prox.data.prova)} dias`}</div><div class="ks">${E(prox.data.nome)} · ${DM(prox.data.prova)}</div></div>` : ''}
+  <div class="card"><h2>Concursos</h2>
+  <form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form>
+  ${cs.map(c => { const d = c.data; const ins = d.inscricao && d.status === 'interesse' ? diasAte(d.inscricao) : null; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-weight:500">${E(d.nome)}</b><span class="badge">${E(STC[d.status] || 'De olho')}</span></div><span class="im">${[d.cargo, d.banca, d.taxa ? BRL(d.taxa) : ''].filter(Boolean).map(E).join(' · ')}</span>
+   <span class="im">${d.inscricao ? `Inscrição até ${DM(d.inscricao)}${ins != null ? ` <b class="${ins < 0 ? 'neg' : ins <= 7 ? 'velho' : ''}">(${ins < 0 ? 'encerrada' : ins === 0 ? 'último dia' : `faltam ${ins} dias`})</b>` : ''}` : ''}${d.prova ? ` · Prova ${DM(d.prova)}${d.prova >= h0 ? ` (em ${diasAte(d.prova)} dias)` : ''}` : ''}</span>
+   ${/^https?:\/\//.test(d.link || '') ? `<a class="im" href="${E(d.link)}" target="_blank" rel="noopener">Edital ↗</a>` : ''}
+   <div class="acts"><select class="in" style="width:auto;padding:6px 8px" data-cst="${E(c.id)}" aria-label="Situação">${Object.entries(STC).map(([k, v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn s" data-del="${E(c.id)}">Remover</button></div></div>`; }).join('') || vazio('Nenhum concurso ainda. Cadastre o primeiro acima.')}</div>
+  <div class="card"><h2>Tarefas de concursos · Rumo</h2>${linhaAgenda(tl, 'Nenhuma tarefa de concurso nos próximos 90 dias.')}</div>`;
+}
 function secNotas() {
   const q = S.busca.toLowerCase(), todas = notasSC();
   const ns = todas.filter(n => (!S.esp || n.area === S.esp) && (!q || (n.titulo + ' ' + (n.texto || '')).toLowerCase().includes(q))).sort((a, b) => String(b.upd).localeCompare(String(a.upd))).slice(0, 40);
@@ -450,7 +479,7 @@ function desenha() {
   if (!secLigada(S.sec)) S.sec = 'inicio';
   const upd = snap('snap-loja') || snap('snap-planner');
   const em = upd && upd.em ? new Date(upd.em) : null, velho = em && (Date.now() - em) > 18 * 3600e3;
-  const corpo = !S.carregado ? '<div class="vazio">Carregando…</div>' : ({ inicio: secInicio, hoje: secHoje, dinheiro: secDinheiro, loja: secLoja, senai: () => secArea('FIEMG', /fiemg|senai/i, 'SENAI'), fisk: () => secArea('Fisk', /fisk/i, 'Fisk', 'fisk'), habitos: secHabitos, metas: secMetas, saude: secSaude, leituras: secLeituras, notas: secNotas, personalizar: secPersonalizar, mais: secMais }[S.sec] || secInicio)();
+  const corpo = !S.carregado ? '<div class="vazio">Carregando…</div>' : ({ inicio: secInicio, hoje: secHoje, dinheiro: secDinheiro, loja: secLoja, senai: () => secArea('FIEMG', /fiemg|senai/i, 'SENAI'), fisk: () => secArea('Fisk', /fisk/i, 'Fisk', 'fisk'), habitos: secHabitos, metas: secMetas, saude: secSaude, leituras: secLeituras, aprendizado: secAprendizado, concursos: secConcursos, notas: secNotas, personalizar: secPersonalizar, mais: secMais }[S.sec] || secInicio)();
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
@@ -478,6 +507,8 @@ document.addEventListener('click', async e => {
   if (d.pag) { const l = S.pi.get(d.pag); const tot = +l.data.paginas || 0, pg = (+l.data.pagina || 0) + 10; return grava(l.id, 'livro', { ...l.data, pagina: tot ? Math.min(tot, pg) : pg }, l.data); }
   if (d.lst) { const l = S.pi.get(d.lst); return grava(l.id, 'livro', { ...l.data, status: d.st, ...(d.st === 'lido' ? { pagina: l.data.paginas || l.data.pagina, fim: hoje() } : { pagina: 0 }) }, l.data); }
   if (d.nota) { const l = S.pi.get(d.nota); return grava(l.id, 'livro', { ...l.data, nota: +d.n }, l.data); }
+  if (d.est) { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); }
+  if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ir) vai(e.target.dataset.ir); });
@@ -485,6 +516,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.foco) { const k = 'foco-' + hoje(), ant = snap(k) || { feitos: [] }, s = new Set(ant.feitos || []); if (t.checked) s.add(t.dataset.foco); else s.delete(t.dataset.foco); return grava(k, 'foco', { feitos: [...s] }); }
   if (t.dataset.hab) { const h = habitosR().find(x => x._id === t.dataset.hab); if (h) return marcaHabito(h); }
+  if (t.dataset.cst) { const c = S.pi.get(t.dataset.cst); if (c) return grava(c.id, 'concurso', { ...c.data, status: t.value }, c.data); }
   if (t.dataset.prox) { const m = S.pi.get(t.dataset.prox); if (m) return grava(m.id, 'meta', { ...m.data, proximo: t.value.trim() }, m.data); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; desenha(); } });
@@ -492,6 +524,8 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), num = x => x === '' || x == null ? null : +x;
   if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim() }, null);
   if (f.id === 'fLivro') return grava('livro-' + uid(), 'livro', { titulo: v.titulo.trim(), autor: (v.autor || '').trim(), status: v.status, paginas: num(v.paginas), pagina: 0, nota: null }, null);
+  if (f.id === 'fCurso') return grava('curso-' + uid(), 'curso', { titulo: v.titulo.trim(), onde: (v.onde || '').trim(), tema: v.tema, prog: 0, ini: hoje() }, null);
+  if (f.id === 'fConc') return grava('concurso-' + uid(), 'concurso', { nome: v.nome.trim(), cargo: (v.cargo || '').trim(), banca: (v.banca || '').trim(), inscricao: v.inscricao || '', prova: v.prova || '', taxa: num(v.taxa), link: (v.link || '').trim(), status: 'interesse' }, null);
   if (f.id === 'fSaude') { if (!v.dia) return; const k = 'saude-' + v.dia, ant = snap(k); return grava(k, 'saude', { ...(ant || {}), sono: num(v.sono), treino: num(v.treino), passos: num(v.passos), peso: num(v.peso) }, ant); }
   if (f.id === 'fPrefs') { const p = { inicial: v.inicial, tema: v.tema }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
   if (f.id === 'fLogin') {
