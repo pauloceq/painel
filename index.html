@@ -532,7 +532,7 @@ async function gravaPorLink() {
   S.sec = SECS.some(x => x[0] === h) || h === 'mais' ? h : (!gravou && p.inicial) || 'inicio';
   desenha();
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && S.user) { await carrega(); desenha(); } });
-  window.addEventListener('hashchange', () => { const s = location.hash.slice(1); if (SECS.some(x => x[0] === s) || s === 'mais') { S.sec = s; desenha(); } });
+  window.addEventListener('hashchange', async () => { if (/^#grava=/.test(location.hash)) { await gravaPorLink(); await carrega(); S.sec = 'inicio'; desenha(); return; } const s = location.hash.slice(1); if (SECS.some(x => x[0] === s) || s === 'mais') { S.sec = s; desenha(); } });
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
