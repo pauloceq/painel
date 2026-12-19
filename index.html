@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel da vida</title>
+<meta name="theme-color" content="#140E0A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<style>
+:root{--bg:#FAF7F2;--bg2:#F1ECE4;--card:#fff;--tx:#1d1a17;--tx2:#6b635b;--tx3:#9a9189;--ln:#e6dfd5;--ac:#C27A2C;--ac2:#E8A048;--ok:#2f8a4c;--warn:#b7791f;--bad:#c0392b;--r:14px;--serif:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#140E0A;--bg2:#1E1712;--card:#211913;--tx:#F3ECE3;--tx2:#B5A99C;--tx3:#857a6f;--ln:#33291f;--ac:#E8A048;--ac2:#F5D6A0;--ok:#5cc07a;--warn:#e6b450;--bad:#ef6b5b}}
+:root.claro{--bg:#FAF7F2;--bg2:#F1ECE4;--card:#fff;--tx:#1d1a17;--tx2:#6b635b;--tx3:#9a9189;--ln:#e6dfd5;--ac:#C27A2C;--ok:#2f8a4c;--warn:#b7791f;--bad:#c0392b}
+:root.escuro{--bg:#140E0A;--bg2:#1E1712;--card:#211913;--tx:#F3ECE3;--tx2:#B5A99C;--tx3:#857a6f;--ln:#33291f;--ac:#E8A048;--ok:#5cc07a;--warn:#e6b450;--bad:#ef6b5b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:15px;-webkit-text-size-adjust:100%}
+a{color:var(--ac)}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:8px 0 14px}
+.cap{font-size:12.5px;color:var(--tx2)}
+h1{font-family:var(--serif);font-weight:400;font-size:28px;margin:2px 0 0}
+h2{font-size:16px;font-weight:600;margin:0 0 4px}
+h3{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--tx2);text-transform:uppercase;letter-spacing:.04em}
+.tom{font-size:15px;line-height:1.5;margin:0 0 14px}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{cursor:pointer}
+.kl{font-size:12px;color:var(--tx2)}
+.kv{font-family:var(--serif);font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ks{font-size:12px;color:var(--tx2);margin-top:4px}
+.al{font-size:12px;color:var(--warn);margin-top:4px}
+.neg{color:var(--bad)!important}.pos{color:var(--ok)!important}
+.item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);align-items:center}
+.item:last-child{border-bottom:0}
+.it{flex:1;min-width:0}
+.it b{font-weight:500}
+.im{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.num{font-family:var(--serif);font-size:20px;color:var(--tx3);width:2ch;font-variant-numeric:tabular-nums}
+.chk{width:28px;height:28px;flex:0 0 auto;accent-color:var(--ac)}
+.feito .it b{text-decoration:line-through;color:var(--tx3)}
+.dia{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2);margin:14px 0 2px}
+.dia:first-child{margin-top:0}
+.hr{width:3.2em;flex:0 0 auto;font-size:12.5px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;color:var(--tx2);white-space:nowrap}
+.bar{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:6px}
+.bar>div{height:100%;border-radius:99px;background:var(--ac);transition:width .35s}
+@media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
+.hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;padding:5px 0;font-size:13px}
+.hb .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx2)}
+.hb .tr{height:16px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.hb .tr>div{height:100%;background:var(--ac);border-radius:4px}
+.hb .vl{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--card);cursor:pointer}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.s{min-height:36px;padding:6px 10px;font-size:13px}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin:8px 0 12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}
+.in{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:9px 10px;min-width:0;width:100%}
+.vazio{padding:14px;text-align:center;color:var(--tx2);font-size:13px;border:1px dashed var(--ln);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--tx2);font-weight:500;border-bottom:1px solid var(--ln);padding:6px 8px 6px 0}
+td{border-bottom:1px solid var(--ln);padding:7px 8px 7px 0}
+td.n,th.n{text-align:right}
+.tw{overflow-x:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{border:1px solid var(--ln);background:transparent;border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab{flex:1;max-width:110px;border:0;background:transparent;padding:6px 2px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--tx2)}
+.tab .ic{font-size:20px;line-height:1}
+.tab[aria-selected="true"]{color:var(--ac);font-weight:600}
+.mais{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.mais .btn{text-align:left}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--tx);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;display:flex;gap:10px;align-items:center;z-index:20;font-size:13px}
+.toast[hidden]{display:none}
+.toast button{background:transparent;color:var(--bg);border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);border-radius:99px;padding:6px 12px;cursor:pointer}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}
+.badge{display:inline-block;font-size:11px;border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.velho{color:var(--warn)}
+svg text{fill:var(--tx2);font-size:11px}
+.sm{display:none}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kv{font-size:24px}h1{font-size:24px}.lg{display:none}.sm{display:inline}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" hidden><span id="toastTx">Salvo.</span><button id="toastUndo" type="button">Desfazer</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+/* ===================== configuração ===================== */
+const SB_URL = 'https://oggbfkdmbuwadoafnncd.supabase.co', SB_KEY = 'sb_publishable_CYMr6j-ZMmqsOwMjWA4BIQ_sDL7lBGQ';
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumo-auth' } });
+const SECS = [
+  ['inicio', '🏠', 'Início'], ['hoje', '📅', 'Hoje'], ['dinheiro', '💰', 'Dinheiro'], ['loja', '☕', 'Loja'],
+  ['senai', '🏢', 'SENAI'], ['fisk', '🏫', 'Fisk'], ['habitos', '✅', 'Hábitos'], ['metas', '🎯', 'Metas 2027'],
+  ['saude', '💧', 'Saúde'], ['leituras', '📚', 'Leituras'], ['notas', '🧠', 'Notas'], ['personalizar', '⚙️', 'Personalizar']
+];
+const PRINCIPAIS = ['inicio', 'hoje', 'dinheiro', 'loja'];
+const META_AGUA = 8, META_SONO = 7;
+
+/* ===================== utilidades ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hoje = () => iso(new Date());
+const dt = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const soma = (s, n) => { const x = dt(s); x.setDate(x.getDate() + n); return iso(x); };
+const diasAte = s => Math.round((dt(s) - dt(hoje())) / 864e5);
+const BRL = v => (v == null || isNaN(v)) ? '—' : (v < 0 ? '-' : '') + 'R$ ' + Math.abs(+v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INT = v => (v == null || isNaN(v)) ? '—' : Math.round(+v).toLocaleString('pt-BR');
+const PCT = v => (v == null || isNaN(v)) ? '—' : Math.round(v * 100) + '%';
+const DM = s => s ? `${String(s).slice(8, 10)}/${String(s).slice(5, 7)}` : '';
+const diaLongo = s => { const n = diasAte(s); const t = dt(s).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }); return (n === 0 ? 'Hoje · ' : n === 1 ? 'Amanhã · ' : '') + t; };
+const relativo = s => { const n = diasAte(s); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 1 ? `em ${n} dias` : `atrasada há ${-n} dia${n === -1 ? '' : 's'}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ===================== estado ===================== */
+const S = { user: null, rumo: [], sc: [], finTx: [], finMeta: null, pi: new Map(), sec: 'inicio', esp: '', busca: '', carregado: false, erro: {} };
+
+/* ===================== leitura ===================== */
+async function tudoDe(tabela, colunas, filtro) {
+  const out = []; let de = 0;
+  for (;;) {
+    let q = sb.from(tabela).select(colunas).range(de, de + 999);
+    if (filtro) q = filtro(q);
+    const { data, error } = await q;
+    if (error) throw error;
+    out.push(...data); if (data.length < 1000) break; de += 1000;
+  }
+  return out;
+}
+async function carrega() {
+  const ini = soma(hoje(), -45), fim = soma(hoje(), 60);
+  const tarefas = [
+    tudoDe('rumo_itens', 'id,k,data', q => q.eq('apagado', false).in('k', ['tarefa', 'lista', 'habito'])).then(r => S.rumo = r).catch(e => S.erro.rumo = e.message),
+    tudoDe('sc_registros', 'id,data,updated_at').then(r => S.sc = r).catch(e => S.erro.sc = e.message),
+    tudoDe('fin_tx', 'i,d,v,a,t,c,k,st,n', q => q.gte('v', ini).lte('v', fim)).then(r => S.finTx = r.map(t => ({ ...t, a: +t.a, t: +t.t, st: +t.st, c: t.c == null ? null : +t.c, k: t.k == null ? null : +t.k }))).catch(e => S.erro.fin = e.message),
+    sb.from('fin_meta').select('data').maybeSingle().then(({ data, error }) => { if (error) throw error; S.finMeta = data && data.data; }).catch(e => S.erro.fin = e.message),
+    tudoDe('painel_itens', 'id,k,data,updated_at', q => q.eq('apagado', false)).then(r => { S.pi = new Map(r.map(x => [x.id, x])); }).catch(e => S.erro.painel = e.message)
+  ];
+  await Promise.all(tarefas);
+  S.carregado = true;
+}
+
+/* ===================== gravação (tabela do painel) ===================== */
+let desfazer = null, toastT = null;
+async function grava(id, k, data, prev) {
+  const row = { user_id: S.user.id, id, k, data, apagado: false };
+  const { data: r, error } = await sb.from('painel_itens').upsert(row).select('id,k,data,updated_at').single();
+  if (error) { toast('Não foi possível salvar: ' + error.message); return false; }
+  S.pi.set(id, r);
+  if (prev !== undefined) { desfazer = () => prev === null ? apaga(id, true) : grava(id, k, prev); toast('Salvo.', true); }
+  desenha(); return true;
+}
+async function apaga(id, semDesfazer) {
+  const ant = S.pi.get(id);
+  const { error } = await sb.from('painel_itens').update({ apagado: true }).eq('id', id);
+  if (error) { toast('Não foi possível apagar.'); return; }
+  S.pi.delete(id);
+  if (!semDesfazer && ant) { desfazer = () => grava(ant.id, ant.k, ant.data); toast('Removido.', true); }
+  desenha();
+}
+function toast(msg, comDesfazer) {
+  $('#toastTx').textContent = msg; $('#toastUndo').hidden = !comDesfazer; $('#toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 5000);
+}
+$('#toastUndo').addEventListener('click', async () => { $('#toast').hidden = true; if (desfazer) { const f = desfazer; desfazer = null; await f(); } });
+const itensPI = k => [...S.pi.values()].filter(x => x.k === k);
+const snap = id => (S.pi.get(id) || {}).data || null;
+
+/* ===================== Rumo ===================== */
+const rumoK = k => S.rumo.filter(x => x.k === k && x.data).map(x => ({ ...x.data, _id: x.id }));
+const listasR = () => rumoK('lista');
+const nomeLista = id => { const l = listasR().find(x => x._id === id); return l ? l.nome : 'Caixa de entrada'; };
+const tarefasR = () => rumoK('tarefa');
+function proxD(d, rep) {
+  const x = dt(d);
+  if (rep === 'dia') x.setDate(x.getDate() + 1);
+  else if (rep === 'uteis') { do x.setDate(x.getDate() + 1); while (x.getDay() === 0 || x.getDay() === 6); }
+  else if (rep === 'semana') x.setDate(x.getDate() + 7);
+  else if (rep === 'quinzena') x.setDate(x.getDate() + 14);
+  else if (rep === 'mes') x.setMonth(x.getMonth() + 1);
+  else if (rep === 'ano') x.setFullYear(x.getFullYear() + 1);
+  else if (rep && rep.startsWith('semana:')) { const ds = rep.slice(7).split(',').map(Number); do x.setDate(x.getDate() + 1); while (!ds.includes(x.getDay())); }
+  else x.setDate(x.getDate() + 3650);
+  return iso(x);
+}
+/* ocorrências de tarefas abertas entre a e b (inclui repetições e atrasadas no dia de hoje) */
+function agenda(a, b, filtro = () => true) {
+  const L = [], h0 = hoje();
+  for (const t of tarefasR().filter(t => !t.st && t.d && filtro(t))) {
+    if (t.d < h0) { if (a <= h0) L.push({ ...t, dia: h0, atrasada: t.d }); }
+    else if (t.d >= a && t.d <= b) L.push({ ...t, dia: t.d });
+    if (t.rep) { let n = t.d, k = 0; while (k++ < 120) { n = proxD(n, t.rep); if (n > b) break; if (n >= a && n > t.d) L.push({ ...t, dia: n, prev: true }); } }
+  }
+  return L.sort((x, y) => (x.dia + (x.h || '99')).localeCompare(y.dia + (y.h || '99')));
+}
+const habitosR = () => rumoK('habito').filter(h => !h.arq).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+function habDevido(h, d) {
+  if (h.ini && d < h.ini) return false;
+  const w = dt(d).getDay(), f = h.freq || 'dia';
+  if (f === 'uteis') return w > 0 && w < 6;
+  if (f.startsWith('semana:')) return f.slice(7).split(',').map(Number).includes(w);
+  return true;
+}
+function habSeq(h) {
+  const log = new Set(h.log || []); let n = 0, d = hoje();
+  if (!log.has(d)) d = soma(d, -1);
+  for (let k = 0; k < 800; k++) { if (habDevido(h, d)) { if (log.has(d)) n++; else break; } d = soma(d, -1); }
+  return n;
+}
+async function marcaHabito(h) {
+  const row = S.rumo.find(x => x.id === h._id); if (!row) return;
+  const log = new Set(row.data.log || []), d = hoje(), ant = { ...row.data };
+  if (log.has(d)) log.delete(d); else log.add(d);
+  const data = { ...row.data, log: [...log].sort().slice(-800) };
+  const { error } = await sb.from('rumo_itens').update({ data }).eq('id', h._id).eq('k', 'habito');
+  if (error) { toast('Não foi possível marcar no Rumo.'); return; }
+  row.data = data;
+  desfazer = async () => { await sb.from('rumo_itens').update({ data: ant }).eq('id', h._id).eq('k', 'habito'); row.data = ant; desenha(); };
+  toast(log.has(d) ? 'Hábito marcado no Rumo.' : 'Hábito desmarcado.', true); desenha();
+}
+
+/* ===================== Finanças (app) ===================== */
+function finCats() { const C = {}; for (const c of (S.finMeta && S.finMeta.cats) || []) C[c.id] = c; return C; }
+function finResumo() {
+  const C = finCats(), mes = hoje().slice(0, 7), isX = t => !!(C[t.c] && C[t.c].x);
+  const doMes = S.finTx.filter(t => t.v.slice(0, 7) === mes && !isX(t));
+  const rec = doMes.filter(t => t.t === 1).reduce((s, t) => s + t.a, 0);
+  const desp = doMes.filter(t => t.t === 2).reduce((s, t) => s + t.a, 0);
+  const pend = S.finTx.filter(t => t.st === 2 && !t.k && !isX(t) && t.t === 2 && t.a >= 1 && t.v <= soma(hoje(), 15))
+    .map(t => ({ data: t.v, descricao: t.n || (C[t.c] ? C[t.c].n : 'Lançamento'), frente: C[t.c] ? C[t.c].f : 'Pessoal', valor: t.a, fonte: 'Finanças' }))
+    .sort((a, b) => a.data.localeCompare(b.data));
+  const receber = S.finTx.filter(t => t.st === 2 && !t.k && !isX(t) && t.t === 1 && t.v.slice(0, 7) === mes).reduce((s, t) => s + t.a, 0);
+  return { rec, desp, saldo: rec - desp, pend, receber, temDados: S.finTx.length > 0 };
+}
+function contasPendentes() {
+  const p = snap('snap-planner'), l = [];
+  for (const x of (p && p.pendentes) || []) if (x.tipo === 'Despesa' && +x.valor > 0) l.push({ data: x.data, descricao: x.descricao, frente: x.categoria, valor: +x.valor, fonte: 'Meu Planner' });
+  for (const x of finResumo().pend) l.push(x);
+  return l.sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/* ===================== Segundo cérebro ===================== */
+const notasSC = () => S.sc.map(r => ({ id: r.id, ...r.data, upd: r.data.atualizadoEm || r.updated_at })).filter(n => n.tipo && n.tipo !== 'Página' && n.titulo);
+
+/* ===================== preferências ===================== */
+const prefs = () => snap('prefs') || {};
+const secLigada = s => s === 'inicio' || s === 'personalizar' || prefs()[s] !== false;
+
+/* ===================== peças de interface ===================== */
+const vazio = m => `<div class="vazio">${E(m)}</div>`;
+const kpi = (rot, val, sub, ir, extra = '', cls = '') => `<div class="card kpi" data-ir="${ir}" tabindex="0" role="link"><div class="kl">${E(rot)}</div><div class="kv ${cls}">${val}</div>${sub ? `<div class="ks">${sub}</div>` : ''}${extra}</div>`;
+function barrasH(rows, fmt) {
+  if (!rows.length) return vazio('Sem dados.');
+  const mx = Math.max(...rows.map(r => r.v), 1);
+  return rows.map(r => `<div class="hb"><span class="lb" title="${E(r.l)}">${E(r.l)}</span><div class="tr"><div style="width:${Math.max(1, r.v / mx * 100)}%"></div></div><span class="vl">${fmt(r.v)}</span></div>`).join('');
+}
+function linhaAgenda(L, vaz) {
+  if (!L.length) return vazio(vaz);
+  let ult = '', h = '';
+  for (const t of L) {
+    if (t.dia !== ult) { ult = t.dia; h += `<div class="dia">${E(diaLongo(t.dia))}</div>`; }
+    h += `<div class="item"><span class="hr">${E(t.h || '—')}</span><span class="it"><b>${E(t.t)}</b>${t.atrasada ? `<span class="im neg">atrasada desde ${DM(t.atrasada)}</span>` : ''}</span><span class="tag">${E(nomeLista(t.l))}</span></div>`;
+  }
+  return h;
+}
+
+/* ===================== seções ===================== */
+function secInicio() {
+  const h0 = hoje(), ag = agenda(h0, h0), contas = contasPendentes(), loja = snap('snap-loja'), pl = snap('snap-planner'), hab = habitosR().filter(h => habDevido(h, h0));
+  const feitosHab = hab.filter(h => (h.log || []).includes(h0)).length;
+  const atras = contas.filter(c => diasAte(c.data) < 0), prox = contas.filter(c => diasAte(c.data) >= 0 && diasAte(c.data) <= 2);
+  const est = loja && loja.resumo ? +loja.resumo.estoque_abaixo_minimo || 0 : 0;
+  const tom = [ag.length ? `${ag.length} ${ag.length === 1 ? 'compromisso' : 'compromissos'}` : 'agenda livre', atras.length ? `${atras.length} ${atras.length === 1 ? 'conta atrasada' : 'contas atrasadas'}` : '', prox.length ? `${prox.length} ${prox.length === 1 ? 'conta vence' : 'contas vencem'} em 2 dias` : '', est ? `${est} itens com estoque baixo` : '', `${feitosHab} de ${hab.length} hábitos`].filter(Boolean).join(' · ');
+  // foco
+  const foco = [];
+  const t1 = ag.filter(t => t.h).sort((a, b) => a.h.localeCompare(b.h))[0] || ag[0];
+  if (t1) foco.push({ chave: 't-' + t1._id + '-' + t1.dia, titulo: t1.t, origem: `Rumo · ${nomeLista(t1.l)}${t1.h ? ' · ' + t1.h : ''}` });
+  const c1 = contas[0]; if (c1) foco.push({ chave: 'c-' + c1.descricao + '-' + c1.data, titulo: `Pagar ${c1.descricao}`, origem: `${c1.fonte} · ${BRL(c1.valor)} · ${relativo(c1.data)}` });
+  if (est) foco.push({ chave: 'l-estoque', titulo: `Repor ${est} produtos abaixo do mínimo`, origem: 'Café e Queijo · Reposição' });
+  const fr = snap('foco-' + h0) || { feitos: [] }, fs = new Set(fr.feitos || []);
+  const novid = (snap('snap-novidades') || {}).itens || [];
+  const hist = ((snap('snap-hist') || {}).dias || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+  const delta = c => { if (hist.length < 2) return ''; const a = hist[hist.length - 1][c], b = hist[hist.length - 2][c]; if (a == null || b == null) return ''; const v = a - b; return v === 0 ? '' : `<div class="ks ${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '↑' : '↓'} ${BRL(Math.abs(v))} vs. ontem</div>`; };
+  const fin = finResumo();
+  const lucro = loja && loja.resumo ? loja.resumo.lucro_mes : null, fat = loja && loja.resumo ? loja.resumo.faturamento_mes : null;
+  const metas = itensPI('meta'), prog = metas.length ? metas.reduce((s, m) => s + Math.min(1, (+m.data.atual || 0) / (+m.data.alvo || 1)), 0) / metas.length : null;
+  const livro = itensPI('livro').map(x => x.data).find(l => l.status === 'lendo');
+  return `<p class="tom"><b>Hoje:</b> ${E(tom)}</p>
+  ${novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : ''}
+  <div class="card"><h2>Foco de hoje</h2><div class="cap">Até 3 prioridades: horário marcado, conta mais próxima e alerta da loja.</div>
+   ${foco.length ? foco.map((x, i) => `<label class="item ${fs.has(x.chave) ? 'feito' : ''}"><span class="num">${pad(i + 1)}</span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span><input type="checkbox" class="chk" data-foco="${E(x.chave)}" ${fs.has(x.chave) ? 'checked' : ''} aria-label="Concluído: ${E(x.titulo)}"></label>`).join('') : vazio('Nada urgente hoje.')}
+   <div class="acts"><span class="cap" style="align-self:center">Água hoje: <b>${INT((snap('saude-' + h0) || {}).agua || 0)}</b> copos</span><button class="btn p s" data-agua="1">+1 copo d’água</button></div>
+  </div>
+  <div class="kpis">
+   ${kpi('Tarefas hoje · Rumo', INT(ag.length), `Próximos 7 dias: ${INT(agenda(soma(h0, 1), soma(h0, 7)).length)}`, 'hoje')}
+   ${kpi('Hábitos hoje', `${feitosHab}/${hab.length}`, 'toque para marcar', 'habitos')}
+   ${kpi('Lucro do mês · Loja', BRL(lucro), fat != null ? `Faturamento ${BRL(fat)} · margem ${PCT(fat ? lucro / fat : null)}` : 'aguardando o Duet', 'loja', delta('lucro_mes') + (est ? `<div class="al">⚠ ${est} produtos abaixo do mínimo</div>` : ''))}
+   ${kpi('Saldo do mês · Meu Planner', BRL(pl && pl.mes ? pl.mes.saldo : null), pl && pl.mes ? `Próximas faturas ${BRL(pl.mes.proximas_faturas)}` : 'aguardando o Duet', 'dinheiro', delta('saldo') + (atras.length ? `<div class="al">⚠ ${atras.length} atrasada${atras.length > 1 ? 's' : ''}</div>` : ''), pl && pl.mes && pl.mes.saldo < 0 ? 'neg' : '')}
+   ${fin.temDados ? kpi('Saldo do mês · Finanças', BRL(fin.saldo), `Receitas ${BRL(fin.rec)}`, 'dinheiro', '', fin.saldo < 0 ? 'neg' : '') : ''}
+   ${kpi('Metas 2027', prog == null ? '—' : PCT(prog), `${metas.length} metas`, 'metas')}
+   ${kpi('Lendo agora', livro ? E(livro.titulo) : '—', livro && livro.paginas ? `${PCT((livro.pagina || 0) / livro.paginas)} lido` : 'nenhum livro em andamento', 'leituras', '', '" style="font-size:16px;white-space:normal')}
+  </div>
+  <div class="grid">
+   <div class="card"><h2>Hoje</h2>${linhaAgenda(ag, 'Nada marcado para hoje.')}</div>
+   <div class="card"><h2>Próximas contas</h2>${contas.length ? contas.slice(0, 6).map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : ''}">${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag">${BRL(c.valor)}</span></div>`).join('') : vazio('Nenhuma conta pendente.')}</div>
+  </div>`;
+}
+function secHoje() {
+  const h0 = hoje(), L = agenda(h0, soma(h0, 6)), por = {};
+  for (const t of tarefasR().filter(t => !t.st)) { const n = nomeLista(t.l); por[n] = (por[n] || 0) + 1; }
+  return `<div class="grid"><div class="card"><h2>Próximos 7 dias</h2><div class="cap">Tudo do Rumo com data, incluindo repetições. <a href="https://pauloceq.github.io/rumo/" target="_blank" rel="noopener">Abrir o Rumo ↗</a></div>${linhaAgenda(L, 'Nada marcado nos próximos 7 dias.')}</div>
+  <div class="card"><h2>Tarefas abertas por lista</h2>${barrasH(Object.entries(por).map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v), INT)}</div></div>`;
+}
+function secDinheiro() {
+  const pl = snap('snap-planner'), fin = finResumo(), contas = contasPendentes();
+  const em = pl && pl.em ? new Date(pl.em) : null;
+  return `<div class="kpis">
+   ${kpi('Receitas · Meu Planner', BRL(pl && pl.mes ? pl.mes.receitas : null), pl ? E(pl.mes && pl.mes.mes || '') : 'aguardando o Duet', 'dinheiro')}
+   ${kpi('Despesas · Meu Planner', BRL(pl && pl.mes ? pl.mes.despesas : null), '', 'dinheiro')}
+   ${kpi('Saldo · Meu Planner', BRL(pl && pl.mes ? pl.mes.saldo : null), em ? `lido ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '', 'dinheiro', '', pl && pl.mes && pl.mes.saldo < 0 ? 'neg' : '')}
+   ${kpi('Receitas · Finanças', fin.temDados ? BRL(fin.rec) : '—', 'ao vivo', 'dinheiro')}
+   ${kpi('Despesas · Finanças', fin.temDados ? BRL(fin.desp) : '—', fin.temDados ? `A receber ainda: ${BRL(fin.receber)}` : (S.erro.fin ? 'sem acesso às tabelas' : 'sem lançamentos no mês'), 'dinheiro')}
+   ${kpi('Saldo · Finanças', fin.temDados ? BRL(fin.saldo) : '—', '', 'dinheiro', '', fin.saldo < 0 ? 'neg' : '')}
+  </div>
+  <div class="card"><h2>Contas a pagar (próximos 15 dias e atrasadas)</h2><div class="cap">Juntando o Meu Planner (resumo do Duet) e o app Finanças (ao vivo). <a href="https://pauloceq.github.io/financas/" target="_blank" rel="noopener">Finanças ↗</a> · <a href="https://web.meuplannerfinanceiro.com.br" target="_blank" rel="noopener">Meu Planner ↗</a></div>
+  <div class="tw"><table><thead><tr><th>Data</th><th>Conta</th><th>Fonte</th><th class="n">Valor</th></tr></thead><tbody>
+  ${contas.map(c => `<tr><td class="${diasAte(c.data) < 0 ? 'neg' : ''}">${DM(c.data)}</td><td>${E(c.descricao)}<div class="im">${E(relativo(c.data))}</div></td><td>${E(c.fonte)}</td><td class="n">${BRL(c.valor)}</td></tr>`).join('') || `<tr><td colspan="4">${vazio('Nenhuma conta pendente.')}</td></tr>`}
+  </tbody></table></div></div>
+  ${pl && (pl.pendentes || []).some(x => x.tipo === 'Receita') ? `<div class="card"><h2>A receber · Meu Planner</h2>${pl.pendentes.filter(x => x.tipo === 'Receita').map(x => `<div class="item"><span class="it"><b>${E(x.descricao)}</b><span class="im">${DM(x.data)} · ${E(x.categoria || '')}</span></span><span class="tag pos">${BRL(x.valor)}</span></div>`).join('')}</div>` : ''}`;
+}
+function secLoja() {
+  const l = snap('snap-loja');
+  if (!l) return vazio('Os números da loja chegam com a próxima atualização do Duet.');
+  const r = l.resumo || {}, cs = (l.contas || []).filter(c => +c.faturamento > 0);
+  const marg = cs.map(c => ({ l: c.conta, v: +c.lucro / +c.faturamento })).sort((a, b) => b.v - a.v);
+  const tl = agenda(hoje(), soma(hoje(), 30), t => /caf[eé]\s*e\s*queijo/i.test(nomeLista(t.l)));
+  return `<div class="kpis">
+   ${kpi('Vendas no mês', INT(r.vendas_mes), `Hoje: ${INT(r.vendas_hoje)}`, 'loja')}
+   ${kpi('Faturamento', BRL(r.faturamento_mes), `Líquido ${BRL(r.liquido_mes)}`, 'loja')}
+   ${kpi('Lucro', BRL(r.lucro_mes), `Margem ${PCT(r.faturamento_mes ? r.lucro_mes / r.faturamento_mes : null)}`, 'loja')}
+   ${kpi('A liberar', BRL(r.a_liberar), `${INT(r.vendas_a_liberar)} vendas`, 'loja')}
+   ${kpi('Estoque abaixo do mínimo', INT(r.estoque_abaixo_minimo), `Compras a caminho: ${INT(r.compras_a_caminho)}`, 'loja', '', +r.estoque_abaixo_minimo ? 'neg' : '')}
+  </div>
+  <div class="grid">
+   <div class="card"><h2>Faturamento por conta</h2>${barrasH(cs.map(c => ({ l: c.conta, v: +c.faturamento })).sort((a, b) => b.v - a.v), BRL)}</div>
+   <div class="card"><h2>Margem de lucro por conta ${marg[0] ? `<span class="badge">melhor: ${E(marg[0].l)}</span>` : ''}</h2>${barrasH(marg, PCT)}</div>
+  </div>
+  <div class="card"><h2>Tarefas da loja</h2>${linhaAgenda(tl, 'Nenhuma tarefa da loja.')}<div class="cap" style="margin-top:8px"><a href="https://pauloceq.github.io/cafeequeijo/" target="_blank" rel="noopener">Abrir o painel da loja ↗</a></div></div>`;
+}
+function secArea(nomeL, rx, espaco, frente) {
+  const tl = agenda(hoje(), soma(hoje(), 30), t => rx.test(nomeLista(t.l)));
+  const ns = notasSC().filter(n => n.area === espaco).sort((a, b) => String(b.upd).localeCompare(String(a.upd))).slice(0, 8);
+  const contas = frente ? contasPendentes().filter(c => new RegExp(frente, 'i').test(c.frente || '') || new RegExp(frente, 'i').test(c.descricao || '')) : [];
+  return `<div class="grid"><div class="card"><h2>Agenda ${E(nomeL)}</h2>${linhaAgenda(tl, 'Nenhuma tarefa nos próximos 30 dias.')}</div>
+  <div class="card"><h2>Notas recentes · ${E(espaco)}</h2>${ns.map(n => `<div class="item"><span class="it"><b>${E(n.titulo)}</b><span class="im">${E(n.tipo)} · ${E(n.empresa || '')} ${DM(String(n.upd).slice(0, 10))}</span></span></div>`).join('') || vazio('Sem notas.')}</div></div>
+  ${frente ? `<div class="card"><h2>Contas da ${E(nomeL)}</h2>${contas.map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im">${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag">${BRL(c.valor)}</span></div>`).join('') || vazio('Nenhuma pendência.')}</div>` : ''}`;
+}
+function secHabitos() {
+  const h0 = hoje(), hs = habitosR();
+  if (!hs.length) return vazio(S.erro.rumo ? 'Não foi possível ler o Rumo.' : 'Nenhum hábito no Rumo.');
+  const dias = [...Array(14)].map((_, i) => soma(h0, i - 13));
+  return `<div class="card"><h2>Hábitos de hoje</h2><div class="cap">Marque aqui: vai direto para o Rumo.</div>
+  ${hs.map(h => { const dev = habDevido(h, h0), f = (h.log || []).includes(h0); return `<label class="item ${f ? 'feito' : ''}"><span class="it"><b>${E((h.emoji || '') + ' ' + h.nome)}</b><span class="im">${E(h.hora || '')}${dev ? '' : ' · não é hoje'} · sequência ${habSeq(h)} dia(s)</span></span><input type="checkbox" class="chk" data-hab="${E(h._id)}" ${f ? 'checked' : ''} aria-label="Feito hoje: ${E(h.nome)}"></label>`; }).join('')}</div>
+  <div class="card"><h2>Últimos 14 dias</h2><div class="tw"><table><thead><tr><th>Hábito</th>${dias.map(d => `<th class="n" style="min-width:22px">${String(d).slice(8)}</th>`).join('')}</tr></thead><tbody>
+  ${hs.map(h => `<tr><td>${E(h.emoji || '')} ${E(h.nome)}</td>${dias.map(d => `<td class="n">${(h.log || []).includes(d) ? '●' : habDevido(h, d) ? '<span style="color:var(--tx3)">○</span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+function secMetas() {
+  const ms = itensPI('meta').sort((a, b) => String(a.data.area).localeCompare(String(b.data.area)));
+  const areas = [...new Set(ms.map(m => m.data.area || 'Pessoal'))];
+  return `<div class="card"><h2>Metas 2027</h2>
+  <form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
+  <label>Área<select class="in" name="area">${['Carreira', 'Dinheiro', 'Saúde', 'Negócios', 'Viagens', 'Estudo', 'Pessoal'].map(a => `<option>${a}</option>`).join('')}</select></label>
+  <label>Alvo<input class="in" name="alvo" type="number" min="1" step="any" value="1" required></label><label>Unidade<input class="in" name="unidade" placeholder="livros, R$, kg…"></label>
+  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form>
+  ${ms.length ? areas.map(a => `<h3>${E(a)}</h3>` + ms.filter(m => (m.data.area || 'Pessoal') === a).map(m => { const d = m.data, at = +d.atual || 0, al = +d.alvo || 1; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag">${INT(at)} de ${INT(al)} ${E(d.unidade || '')} · ${PCT(Math.min(1, at / al))}</span></div><div class="bar"><div style="width:${Math.min(100, at / al * 100)}%"></div></div>
+   <label class="cap" style="display:flex;gap:6px;align-items:center;margin-top:8px">Próximo passo <input class="in" style="flex:1;padding:6px 8px" data-prox="${E(m.id)}" value="${E(d.proximo || '')}"></label>
+   <div class="acts"><button class="btn s" data-meta="${E(m.id)}" data-d="-1">−1</button><button class="btn p s" data-meta="${E(m.id)}" data-d="1">+1</button><button class="btn s" data-meta="${E(m.id)}" data-d="fim">Concluir</button><button class="btn s" data-del="${E(m.id)}">Remover</button></div></div>`; }).join('')).join('') : vazio('Nenhuma meta ainda. Adicione a primeira acima.')}</div>`;
+}
+function secSaude() {
+  const ds = itensPI('saude').map(x => ({ dia: x.id.slice(6), ...x.data })).sort((a, b) => b.dia.localeCompare(a.dia));
+  const u7 = ds.slice(0, 7), med = k => { const v = u7.filter(d => d[k] != null && d[k] !== '').map(d => +d[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const peso = ds.find(d => +d.peso > 0), h0 = hoje(), hj = snap('saude-' + h0) || {};
+  const n1 = v => v == null ? '—' : (+v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `<div class="kpis">${kpi('Água · média 7 registros', n1(med('agua')), `meta ${META_AGUA} copos`, 'saude')}${kpi('Sono · média 7 registros', n1(med('sono')), `meta ${META_SONO} h`, 'saude')}${kpi('Treinos · 7 registros', INT(u7.filter(d => +d.treino > 0).length), '', 'saude')}${kpi('Último peso', peso ? n1(peso.peso) + ' kg' : '—', peso ? DM(peso.dia) : '', 'saude')}</div>
+  <div class="card"><h2>Hoje</h2><div class="acts"><span class="cap" style="align-self:center">Água: <b>${INT(hj.agua || 0)}</b> copos</span><button class="btn p s" data-agua="1">+1 copo</button><button class="btn s" data-agua="-1">−1</button></div>
+  <form class="form" id="fSaude"><label>Dia<input class="in" type="date" name="dia" value="${h0}" min="2026-01-01" max="2030-12-31" required></label><label>Sono (h)<input class="in" type="number" name="sono" min="0" max="24" step="0.5" value="${hj.sono ?? ''}"></label><label>Treino (min)<input class="in" type="number" name="treino" min="0" step="5" value="${hj.treino ?? ''}"></label><label>Passos<input class="in" type="number" name="passos" min="0" step="100" value="${hj.passos ?? ''}"></label><label>Peso (kg)<input class="in" type="number" name="peso" min="0" step="0.1" value="${hj.peso ?? ''}"></label><button class="btn p">Salvar dia</button></form></div>
+  <div class="card"><h2>Últimos 30 dias</h2><div class="cap">Sono e água por dia; linhas tracejadas = metas.</div>${graficoSaude(ds)}</div>
+  <div class="card"><h2>Registros</h2><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Água</th><th class="n">Sono</th><th class="n">Treino</th><th class="n">Passos</th><th class="n">Peso</th></tr></thead><tbody>${ds.slice(0, 14).map(d => `<tr><td>${DM(d.dia)}</td><td class="n">${d.agua ?? '–'}</td><td class="n">${d.sono ?? '–'}</td><td class="n">${d.treino ?? '–'}</td><td class="n">${d.passos ?? '–'}</td><td class="n">${d.peso ?? '–'}</td></tr>`).join('') || `<tr><td colspan="6">${vazio('Nenhum dia registrado.')}</td></tr>`}</tbody></table></div></div>`;
+}
+function graficoSaude(ds) {
+  const lim = soma(hoje(), -30), r = ds.filter(d => d.dia >= lim).sort((a, b) => a.dia.localeCompare(b.dia));
+  if (r.length < 2) return vazio('O gráfico aparece a partir de 2 dias registrados.');
+  const W = 600, H = 170, m = { t: 10, r: 10, b: 22, l: 26 }, x0 = dt(r[0].dia), x1 = dt(r[r.length - 1].dia), span = Math.max(1, x1 - x0);
+  const ymax = Math.max(9, ...r.map(d => Math.max(+d.sono || 0, +d.agua || 0)));
+  const X = d => m.l + (dt(d) - x0) / span * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const serie = (k, cor) => { const p = r.filter(d => d[k] != null && d[k] !== ''); return `<path d="${p.map((d, i) => (i ? 'L' : 'M') + X(d.dia).toFixed(1) + ' ' + Y(+d[k]).toFixed(1)).join('')}" fill="none" stroke="${cor}" stroke-width="2"/>` + p.map(d => `<circle cx="${X(d.dia).toFixed(1)}" cy="${Y(+d[k]).toFixed(1)}" r="3" fill="${cor}"><title>${DM(d.dia)}: ${d[k]}</title></circle>`).join(''); };
+  const ref = (v, t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--tx3)" stroke-dasharray="4 4"/><text x="${m.l + 4}" y="${Y(v) - 4}">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sono e água nos últimos 30 dias">${ref(META_SONO, 'meta sono')}${ref(META_AGUA, 'meta água')}${serie('sono', 'var(--ac)')}${serie('agua', '#5b8def')}<text x="${m.l}" y="${H - 6}">${DM(r[0].dia)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${DM(r[r.length - 1].dia)}</text><text x="${W - m.r}" y="12" text-anchor="end">— sono  — água</text></svg>`;
+}
+function secLeituras() {
+  const ls = itensPI('livro');
+  const grupo = (st, nome) => { const g = ls.filter(x => x.data.status === st); if (!g.length) return ''; return `<h3>${nome}</h3>` + g.map(x => { const l = x.data, pg = +l.pagina || 0, tot = +l.paginas || 0; return `<div class="item" style="display:block"><b style="font-weight:500">${E(l.titulo)}</b><span class="im">${E(l.autor || '')}${st === 'lendo' && tot ? ` · pág. ${pg} de ${tot} · faltam ${Math.max(0, tot - pg)}` : ''}${st === 'lido' && l.nota ? ' · ' + '★'.repeat(l.nota) : ''}</span>${st === 'lendo' && tot ? `<div class="bar"><div style="width:${Math.min(100, pg / tot * 100)}%"></div></div>` : ''}<div class="acts">${st === 'lendo' ? `<button class="btn p s" data-pag="${E(x.id)}">+10 pág.</button><button class="btn s" data-lst="${E(x.id)}" data-st="lido">Terminei</button>` : ''}${st === 'quero' ? `<button class="btn p s" data-lst="${E(x.id)}" data-st="lendo">Começar</button>` : ''}${st === 'lido' ? [1, 2, 3, 4, 5].map(n => `<button class="btn s" data-nota="${E(x.id)}" data-n="${n}" aria-label="Nota ${n}">${'★'.repeat(n)}</button>`).join('') : ''}<button class="btn s" data-del="${E(x.id)}">Remover</button></div></div>`; }).join(''); };
+  return `<div class="card"><h2>Leituras</h2><div class="cap">Lidos: ${ls.filter(x => x.data.status === 'lido').length} · na fila: ${ls.filter(x => x.data.status === 'quero').length}</div>
+  <form class="form" id="fLivro"><label>Livro<input class="in" name="titulo" required></label><label>Autor<input class="in" name="autor"></label><label>Situação<select class="in" name="status"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select></label><label>Páginas<input class="in" type="number" name="paginas" min="1"></label><button class="btn p">Adicionar livro</button></form>
+  ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
+}
+function secNotas() {
+  const q = S.busca.toLowerCase(), todas = notasSC();
+  const ns = todas.filter(n => (!S.esp || n.area === S.esp) && (!q || (n.titulo + ' ' + (n.texto || '')).toLowerCase().includes(q))).sort((a, b) => String(b.upd).localeCompare(String(a.upd))).slice(0, 40);
+  const por = {}; for (const n of todas) { const a = n.area || 'Caixa de entrada'; por[a] = (por[a] || 0) + 1; }
+  return `<div class="grid"><div class="card"><h2>Notas · Segundo cérebro</h2><div class="cap"><a href="https://pauloceq.github.io/cerebro/" target="_blank" rel="noopener">Abrir o Segundo cérebro ↗</a></div>
+  <div class="chips">${['', 'SENAI', 'Pessoal', 'Fisk', 'Café e Queijo', 'PUC Minas', 'Engenheiro Mineiro'].map(e => `<button class="chip" data-esp="${E(e)}" aria-pressed="${S.esp === e}">${e || 'Todos'}</button>`).join('')}</div>
+  <input class="in" type="search" id="busca" placeholder="Buscar nas notas" value="${E(S.busca)}" aria-label="Buscar nas notas">
+  <div style="margin-top:8px">${ns.map(n => `<div class="item"><span class="it"><b>${n.fav ? '★ ' : ''}${E(n.titulo)}</b><span class="im">${E(n.tipo)} · ${E(n.area || 'Caixa de entrada')} · ${DM(String(n.upd).slice(0, 10))}</span></span></div>`).join('') || vazio(S.erro.sc ? 'Não foi possível ler o Segundo cérebro.' : 'Nenhuma nota com esse filtro.')}</div></div>
+  <div class="card"><h2>Registros por espaço</h2>${barrasH(Object.entries(por).map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v), INT)}</div></div>`;
+}
+function secPersonalizar() {
+  const p = prefs();
+  return `<div class="card"><h2>Escolha o seu painel</h2><div class="cap">Desligue o que não usa. Fica salvo na sua conta, em qualquer aparelho.</div>
+  <form id="fPrefs" style="margin-top:8px">${SECS.filter(([s]) => s !== 'inicio' && s !== 'personalizar').map(([s, ic, n]) => `<label class="item"><span class="it">${ic} ${E(n)}</span><input type="checkbox" class="chk" name="${s}" ${p[s] !== false ? 'checked' : ''}></label>`).join('')}
+  <label class="form" style="grid-template-columns:1fr"><span class="cap">Abrir o app em</span><select class="in" name="inicial">${SECS.filter(([s]) => s !== 'personalizar').map(([s, , n]) => `<option value="${s}" ${(p.inicial || 'inicio') === s ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label>
+  <label class="form" style="grid-template-columns:1fr"><span class="cap">Tema</span><select class="in" name="tema"><option value="">Igual ao celular</option><option value="claro" ${p.tema === 'claro' ? 'selected' : ''}>Claro</option><option value="escuro" ${p.tema === 'escuro' ? 'selected' : ''}>Escuro</option></select></label>
+  <button class="btn p">Salvar escolha</button></form></div>
+  <div class="card"><h2>Conexões</h2>${[['Rumo (tarefas e hábitos)', !S.erro.rumo, 'ao vivo'], ['Segundo cérebro', !S.erro.sc, 'ao vivo'], ['Finanças do Paulo', !S.erro.fin, 'ao vivo'], ['Meu Planner', !!snap('snap-planner'), 'resumo do Duet'], ['Café e Queijo', !!snap('snap-loja'), 'resumo do Duet'], ['Metas, saúde e leituras', !S.erro.painel, 'neste app']].map(([n, ok, como]) => `<div class="item"><span class="it"><b>${E(n)}</b><span class="im">${E(como)}</span></span><span class="tag ${ok ? 'pos' : 'neg'}">${ok ? 'conectado' : 'falta'}</span></div>`).join('')}
+  ${S.erro.painel ? `<p class="cap neg">A tabela do painel ainda não existe no Supabase: rode o schema.sql do repositório.</p>` : ''}
+  <div class="acts"><button class="btn s" id="bSair">Sair</button></div></div>`;
+}
+
+/* ===================== desenho ===================== */
+function desenha() {
+  const app = $('#app');
+  if (!S.user) return;
+  const p = prefs();
+  document.documentElement.classList.toggle('claro', p.tema === 'claro'); document.documentElement.classList.toggle('escuro', p.tema === 'escuro');
+  if (!secLigada(S.sec)) S.sec = 'inicio';
+  const upd = snap('snap-loja') || snap('snap-planner');
+  const em = upd && upd.em ? new Date(upd.em) : null, velho = em && (Date.now() - em) > 18 * 3600e3;
+  const corpo = !S.carregado ? '<div class="vazio">Carregando…</div>' : ({ inicio: secInicio, hoje: secHoje, dinheiro: secDinheiro, loja: secLoja, senai: () => secArea('FIEMG', /fiemg|senai/i, 'SENAI'), fisk: () => secArea('Fisk', /fisk/i, 'Fisk', 'fisk'), habitos: secHabitos, metas: secMetas, saude: secSaude, leituras: secLeituras, notas: secNotas, personalizar: secPersonalizar, mais: secMais }[S.sec] || secInicio)();
+  const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
+  const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
+  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? ` · <span class="${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></header>
+  <div class="sec">${corpo}</div></div>
+  <nav class="tabs" role="tablist">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" role="tab" data-sec="${s}" aria-selected="${S.sec === s}"><span class="ic">${x[1]}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" role="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}"><span class="ic">☰</span>Mais</button></nav>`;
+  if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (_) {} } }
+}
+function secMais() {
+  return `<div class="mais">${SECS.filter(([s]) => !PRINCIPAIS.includes(s) && secLigada(s)).map(([s, ic, n]) => `<button class="btn" data-sec="${s}">${ic} ${E(n)}</button>`).join('')}</div>`;
+}
+function vai(s) { S.sec = s; history.replaceState(null, '', '#' + s); desenha(); scrollTo(0, 0); }
+
+/* ===================== eventos ===================== */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button,[data-ir]'); if (!b) return;
+  const d = b.dataset;
+  if (d.sec) return vai(d.sec);
+  if (d.ir && !e.target.closest('input')) return vai(d.ir);
+  if (b.id === 'bAtualiza') { b.textContent = '…'; await carrega(); desenha(); return; }
+  if (b.id === 'bSair') { await sb.auth.signOut(); location.reload(); return; }
+  if (d.agua) { const k = 'saude-' + hoje(), ant = snap(k); const base = ant || {}; return grava(k, 'saude', { ...base, agua: Math.max(0, (+base.agua || 0) + +d.agua) }, ant); }
+  if (d.meta) { const m = S.pi.get(d.meta); if (!m) return; const at = +m.data.atual || 0; const nv = d.d === 'fim' ? +m.data.alvo : Math.max(0, at + +d.d); return grava(m.id, 'meta', { ...m.data, atual: nv }, m.data); }
+  if (d.del) return apaga(d.del);
+  if (d.pag) { const l = S.pi.get(d.pag); const tot = +l.data.paginas || 0, pg = (+l.data.pagina || 0) + 10; return grava(l.id, 'livro', { ...l.data, pagina: tot ? Math.min(tot, pg) : pg }, l.data); }
+  if (d.lst) { const l = S.pi.get(d.lst); return grava(l.id, 'livro', { ...l.data, status: d.st, ...(d.st === 'lido' ? { pagina: l.data.paginas || l.data.pagina, fim: hoje() } : { pagina: 0 }) }, l.data); }
+  if (d.nota) { const l = S.pi.get(d.nota); return grava(l.id, 'livro', { ...l.data, nota: +d.n }, l.data); }
+  if ('esp' in d) { S.esp = d.esp; return desenha(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ir) vai(e.target.dataset.ir); });
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.foco) { const k = 'foco-' + hoje(), ant = snap(k) || { feitos: [] }, s = new Set(ant.feitos || []); if (t.checked) s.add(t.dataset.foco); else s.delete(t.dataset.foco); return grava(k, 'foco', { feitos: [...s] }); }
+  if (t.dataset.hab) { const h = habitosR().find(x => x._id === t.dataset.hab); if (h) return marcaHabito(h); }
+  if (t.dataset.prox) { const m = S.pi.get(t.dataset.prox); if (m) return grava(m.id, 'meta', { ...m.data, proximo: t.value.trim() }, m.data); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; desenha(); } });
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), num = x => x === '' || x == null ? null : +x;
+  if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim() }, null);
+  if (f.id === 'fLivro') return grava('livro-' + uid(), 'livro', { titulo: v.titulo.trim(), autor: (v.autor || '').trim(), status: v.status, paginas: num(v.paginas), pagina: 0, nota: null }, null);
+  if (f.id === 'fSaude') { if (!v.dia) return; const k = 'saude-' + v.dia, ant = snap(k); return grava(k, 'saude', { ...(ant || {}), sono: num(v.sono), treino: num(v.treino), passos: num(v.passos), peso: num(v.peso) }, ant); }
+  if (f.id === 'fPrefs') { const p = { inicial: v.inicial, tema: v.tema }; for (const [s] of SECS) if (s !== 'inicio' && s !== 'personalizar') p[s] = !!f.elements[s] && f.elements[s].checked; return grava('prefs', 'prefs', p, prefs()); }
+  if (f.id === 'fLogin') {
+    const { error } = await sb.auth.signInWithPassword({ email: v.email.trim(), password: v.senha });
+    if (error) { $('#loginErro').textContent = 'E-mail ou senha não conferem.'; return; }
+    location.reload();
+  }
+});
+
+/* ===================== gravação pelo Duet: #grava=<json em base64url> ===================== */
+async function gravaPorLink() {
+  const m = location.hash.match(/^#grava=(.+)$/); if (!m) return false;
+  try {
+    const b = m[1].replace(/-/g, '+').replace(/_/g, '/'), txt = decodeURIComponent(escape(atob(b)));
+    const lista = [].concat(JSON.parse(txt));
+    for (const x of lista) {
+      if (!x || !/^snap-[a-z0-9-]+$/.test(x.id)) throw new Error('id inválido');
+      const { error } = await sb.from('painel_itens').upsert({ user_id: S.user.id, id: x.id, k: 'snap', data: { ...x.data, em: x.data && x.data.em || new Date().toISOString() }, apagado: false });
+      if (error) throw error;
+    }
+    document.title = 'Painel · salvo (' + lista.length + ')';
+  } catch (err) { document.title = 'Painel · erro: ' + (err.message || err); }
+  history.replaceState(null, '', '#inicio');
+  return true;
+}
+
+/* ===================== início ===================== */
+(async function inicia() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('#app').innerHTML = `<div class="login"><h1>Painel da vida</h1><p class="cap">Entre com o mesmo e-mail e senha do Rumo, do Finanças e do painel da loja.</p><form id="fLogin" class="form" style="grid-template-columns:1fr"><label>E-mail<input class="in" name="email" type="email" autocomplete="username" required></label><label>Senha<input class="in" name="senha" type="password" autocomplete="current-password" required></label><button class="btn p">Entrar</button><p id="loginErro" class="cap neg"></p></form></div>`;
+    return;
+  }
+  S.user = session.user;
+  const gravou = await gravaPorLink();
+  const h = location.hash.slice(1);
+  desenha();
+  await carrega();
+  const p = prefs();
+  S.sec = SECS.some(x => x[0] === h) || h === 'mais' ? h : (!gravou && p.inicial) || 'inicio';
+  desenha();
+  document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && S.user) { await carrega(); desenha(); } });
+  window.addEventListener('hashchange', () => { const s = location.hash.slice(1); if (SECS.some(x => x[0] === s) || s === 'mais') { S.sec = s; desenha(); } });
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
