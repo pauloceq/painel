@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Painel">
 <style>
-:root{--bg:#F2F2F7;--bg2:#E5E5EA;--card:#FFFFFF;--tx:#000000;--tx2:#3C3C43;--tx3:#8A8A8E;--ln:#E5E5EA;--ac:#0F9D6B;--ac2:#34C38F;--acs:#E3F5EC;--ok:#0F9D6B;--warn:#C27C0E;--bad:#D14343;--r:18px;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;--sh:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
+:root{--bg:#F2F2F7;--bg2:#E5E5EA;--card:#FFFFFF;--tx:#000000;--tx2:#3C3C43;--tx3:#8A8A8E;--ln:#E5E5EA;--ac:#0F9D6B;--ac2:#34C38F;--acs:#E3F5EC;--ok:#0F9D6B;--warn:#C27C0E;--bad:#D14343;--r:18px;--serif:var(--sans);--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;--sh:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
 @media (prefers-color-scheme:dark){:root{--bg:#000000;--bg2:#2C2C2E;--card:#1C1C1E;--tx:#FFFFFF;--tx2:#EBEBF5;--tx3:#8E8E93;--ln:#38383A;--ac:#34C38F;--ac2:#6EE7B7;--acs:#123326;--ok:#4ADE80;--warn:#F5B94A;--bad:#F87171;--sh:none}}
 :root.claro{--bg:#F2F2F7;--bg2:#E5E5EA;--card:#FFFFFF;--tx:#000000;--tx2:#3C3C43;--tx3:#8A8A8E;--ln:#E5E5EA;--ac:#0F9D6B;--ac2:#34C38F;--acs:#E3F5EC;--ok:#0F9D6B;--warn:#C27C0E;--bad:#D14343;--sh:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
 :root.escuro{--bg:#000000;--bg2:#2C2C2E;--card:#1C1C1E;--tx:#FFFFFF;--tx2:#EBEBF5;--tx3:#8E8E93;--ln:#38383A;--ac:#34C38F;--ac2:#6EE7B7;--acs:#123326;--ok:#4ADE80;--warn:#F5B94A;--bad:#F87171;--sh:none}
@@ -22,7 +22,7 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:8px 0 14px}
 .cap{font-size:12.5px;color:var(--tx2)}
-h1{font-family:var(--serif);font-weight:400;font-size:28px;margin:2px 0 0}
+h1{font-family:var(--sans);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:2px 0 0}
 h2{font-size:16px;font-weight:600;margin:0 0 4px}
 h3{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--tx2);text-transform:uppercase;letter-spacing:.04em}
 .tom{font-size:15px;line-height:1.5;margin:0;padding:14px 16px;border-radius:var(--r);background:linear-gradient(135deg,var(--acs),transparent 80%);border:1px solid var(--ln)}
@@ -31,9 +31,10 @@ h3{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--tx2);text-transf
 .card{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:18px;min-width:0;box-shadow:var(--sh)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{min-width:0}
 .kpi{cursor:pointer}
 .kl{font-size:12px;color:var(--tx2)}
-.kv{font-family:var(--serif);font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{font-family:var(--sans);font-weight:650;font-size:clamp(17px,1.5vw,22px);letter-spacing:-.01em;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ks{font-size:12px;color:var(--tx2);margin-top:4px}
 .al{font-size:12px;color:var(--warn);margin-top:4px}
 .neg{color:var(--bad)!important}.pos{color:var(--ok)!important}
@@ -90,7 +91,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(
 .velho{color:var(--warn)}
 svg text{fill:var(--tx2);font-size:11px}
 .sm{display:none}
-@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kv{font-size:24px}h1{font-size:24px}.lg{display:none}.sm{display:inline}}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kv{font-size:20px}h1{font-size:22px}.lg{display:none}.sm{display:inline}}
 .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab .ic{display:flex;align-items:center;justify-content:center;height:30px;width:56px;border-radius:99px;transition:background .15s}
 .tab[aria-selected="true"] .ic{background:var(--acs);padding:0}
@@ -130,17 +131,18 @@ h2{letter-spacing:-.01em}
 details.add>summary::-webkit-details-marker{display:none}
 details.add[open]>summary{display:none!important}
 details.add{margin:6px 0 4px}
-.cockpit{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;position:relative;overflow:hidden}
+.cockpit{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;position:relative;overflow:hidden}
 .cockpit::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 22%,transparent),transparent 65%);pointer-events:none}
-.ring.big{width:100px;height:100px}.ring.big>span{width:82px;height:82px;display:flex;flex-direction:column;line-height:1.05}.ring.big b{font-weight:400;font-size:26px}.ring.big small{font-family:var(--sans,inherit);font-size:11px;color:var(--tx3)}
+.ring.big{width:100px;height:100px}.ring.big>span{width:82px;height:82px;display:flex;flex-direction:column;line-height:1.05}.ring.big b{font-weight:700;font-size:24px}.ring.big small{font-family:var(--sans,inherit);font-size:11px;color:var(--tx3)}
 .ck-dir{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--ln);padding-left:14px}
 .ck-dir button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;border-radius:8px}
+.ck-bot button{flex-direction:row;justify-content:space-between;align-items:baseline;gap:8px}
 .ck-dir button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ck-top{padding-bottom:10px;border-bottom:1px solid var(--ln)}.ck-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ck-bot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}.ck-v{font-family:var(--serif);font-size:clamp(14px,4.3vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ck-bot{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:10px}.ck-v{font-family:var(--sans);font-weight:650;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ck-msg{grid-column:1/-1;margin-top:-2px}
 dialog.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--ln);margin:8px auto 0}
-.marcos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.marcos b{display:block;font-family:var(--serif);font-size:22px;font-weight:400}
+.marcos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.marcos b{display:block;font-size:20px;font-weight:650}
 .resumo>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}.resumo>summary::-webkit-details-marker{display:none}
 .resumo>summary::after{content:"▾";color:var(--tx3);transition:transform .2s}.resumo[open]>summary::after{transform:rotate(180deg)}.resumo[open]>summary .cap{display:none}
 .resumo .card{background:none;border:0;box-shadow:none;padding:12px 0 0;margin:0;border-top:1px solid var(--ln);border-radius:0;margin-top:12px}
@@ -521,7 +523,7 @@ function fluxo15() {
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
   const bars = dias.map((d, i) => `<rect x="${i * bw + 4}" y="${Y0 - (ent[d] || 0) / mx * (Y0 - 14)}" width="${bw - 8}" height="${(ent[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--ac)" opacity=".75"><title>${DM(d)} entra ${BRL(ent[d] || 0)}</title></rect><rect x="${i * bw + 4}" y="${Y0}" width="${bw - 8}" height="${(sai[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--bad)" opacity=".7"><title>${DM(d)} sai ${BRL(sai[d] || 0)}</title></rect>`).join('');
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)} ${(Y0 - v / mA * (Y0 - 14)).toFixed(1)}`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2"/><text x="${W - 2}" y="${Y0 - 4}" text-anchor="end">R$ 0</text><text x="2" y="${H - 2}">${DM(dias[0])}</text><text x="${W - 2}" y="${H - 2}" text-anchor="end">${DM(dias[14])}</text></svg><div class="cap">Acumulado em 15 dias: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></div>`;
+  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="170" style="display:block" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="cap" style="position:absolute;right:0;top:calc(50% - 18px)">R$ 0</span></div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>${DM(dias[7])}</span><span>${DM(dias[14])}</span></div><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><span style="color:var(--ac)">■</span> entra</span><span><span style="color:var(--bad)">■</span> sai</span><span>— acumulado: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></span></div>`;
 }
 function secLoja() {
   const l = snap('snap-loja');
