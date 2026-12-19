@@ -114,6 +114,21 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 .pri.p1{background:var(--bad)}.pri.p2{background:var(--warn)}
 .kv,.num,.tag,td,.vl{font-variant-numeric:tabular-nums}
 h2{letter-spacing:-.01em}
+.btn,.ca,.chip,.tab{transition:transform .12s ease,background .2s ease,border-color .2s ease}
+.btn:active,.ca:active,.chip:active,.tab:active{transform:scale(.96)}
+.sk{background:linear-gradient(90deg,var(--bg2) 25%,var(--ln) 50%,var(--bg2) 75%);background-size:200% 100%;animation:sh 1.4s infinite;border-radius:14px}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.fases{display:flex;gap:4px;margin:8px 0 2px}
+.fases span{flex:1;height:6px;border-radius:3px;background:var(--bg2)}
+.fases span.on{background:var(--ac)}
+.fasesl{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3)}
+.ass{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:13px;border-top:1px dashed var(--ln)}
+.ass .it{font-size:13px}
+.noite{background:linear-gradient(160deg,color-mix(in srgb,#6366F1 14%,var(--card)),var(--card))}
+details.add>summary::-webkit-details-marker{display:none}
+details.add[open]>summary{display:none!important}
+details.add{margin:6px 0 4px}
 </style>
 </head>
 <body>
@@ -185,7 +200,9 @@ async function tudoDe(tabela, colunas, filtro) {
   }
   return out;
 }
-async function carrega() {
+let carregando = null;
+function carrega() { if (!carregando) carregando = carrega0().finally(() => { carregando = null; }); return carregando; }
+async function carrega0() {
   const ini = soma(hoje(), -150), fim = soma(hoje(), 60);
   const tarefas = [
     tudoDe('rumo_itens', 'id,k,data', q => q.eq('apagado', false).in('k', ['tarefa', 'lista', 'habito'])).then(r => S.rumo = r).catch(e => S.erro.rumo = e.message),
@@ -319,6 +336,8 @@ function proximasAcoes() {
   if (est) A.push({ chave: 'l-estoque', tipo: 'ir', ir: 'loja', titulo: `Repor ${est} produtos abaixo do mínimo`, origem: 'Café e Queijo · Reposição', p: 2 });
   for (const m of itensPI('meta').filter(m => !(m.data.proximo || '').trim() && (+m.data.atual || 0) < (+m.data.alvo || 1)).slice(0, 2)) A.push({ chave: 'm-' + m.id, tipo: 'ir', ir: 'metas', titulo: `Definir o próximo passo: ${m.data.titulo}`, origem: 'Metas 2027', p: 3 });
   const livro = itensPI('livro').find(x => x.data.status === 'lendo'); if (livro) A.push({ chave: 'b-' + h0, tipo: 'ir', ir: 'leituras', titulo: `Ler 10 páginas de ${livro.data.titulo}`, origem: 'Leituras', p: 4 });
+  const revs = itensPI('concurso').flatMap(c => (c.data.assuntos || []).filter(a => a.etapa && a.prox && a.prox <= h0).map(a => a.nome));
+  if (revs.length) A.push({ chave: 'rv-' + h0, tipo: 'ir', ir: 'concursos', titulo: `Revisar ${revs.length} assunto${revs.length > 1 ? 's' : ''} do concurso`, origem: revs.slice(0, 3).join(', '), p: 2 });
   const est2 = snap('estudo-' + h0); if (!est2 || !est2.min) A.push({ chave: 'e-' + h0, tipo: 'ir', ir: 'aprendizado', titulo: 'Estudar 30 minutos', origem: 'Aprendizado · nada registrado hoje', p: 4 });
   return A.sort((a, b) => a.p - b.p || String(a.h || '').localeCompare(String(b.h || '')));
 }
@@ -332,6 +351,28 @@ async function concluiTarefa(id) {
   row.data = nv; if (navigator.vibrate) navigator.vibrate(12);
   desfazer = async () => { await sb.from('rumo_itens').update({ data: ant }).eq('id', id).eq('k', 'tarefa'); row.data = ant; desenha(); };
   toast(t.rep ? `Feita. Próxima: ${DM(nv.d)}.` : 'Concluída no Rumo.', true); desenha();
+}
+
+/* ===================== fechamento do dia e semana ===================== */
+function feitasEm(d) { return tarefasR().filter(t => (t.st === 1 && t.fe === d) || (t.feitos || []).includes(d)); }
+function fechamento() {
+  const h0 = hoje(), am = soma(h0, 1), feitas = feitasEm(h0), hp = habitosR().filter(h => habDevido(h, h0) && !(h.log || []).includes(h0)), amanha = agenda(am, am), dia = snap('diario-' + h0) || {};
+  return `<div class="card noite"><h2>🌙 Fechamento do dia</h2><div class="cap">${feitas.length} tarefa${feitas.length === 1 ? '' : 's'} concluída${feitas.length === 1 ? '' : 's'} hoje${feitas.length ? ': ' + feitas.slice(0, 4).map(t => E(t.t)).join(', ') : ''}.</div>
+  ${hp.length ? `<h3>Quais atividades diárias você fez?</h3>${hp.map(x => `<label class="item"><span class="it"><b>${E((x.emoji || '') + ' ' + x.nome)}</b></span><input type="checkbox" class="chk" data-hab="${E(x._id)}" aria-label="Fiz hoje: ${E(x.nome)}"></label>`).join('')}` : '<p class="cap pos">Todos os hábitos de hoje feitos. 👏</p>'}
+  <h3>Amanhã</h3>${amanha.length ? amanha.slice(0, 5).map(t => `<div class="item"><span class="hr">${E(t.h || '—')}</span><span class="it"><b>${E(t.t)}</b></span></div>`).join('') : '<p class="cap">Nada marcado.</p>'}
+  <h3>Uma linha sobre hoje</h3><textarea class="in" id="diario" rows="2" placeholder="O que foi bom? O que ficou?">${E(dia.texto || '')}</textarea><div class="acts"><button class="btn p s" data-diario="1">Salvar</button></div></div>`;
+}
+function retroSemana() {
+  const h0 = hoje(), dias = [...Array(7)].map((_, i) => soma(h0, i - 6)), hs = habitosR();
+  let dev = 0, fez = 0; for (const d of dias) for (const x of hs) if (habDevido(x, d)) { dev++; if ((x.log || []).includes(d)) fez++; }
+  const tarefas = dias.reduce((s, d) => s + feitasEm(d).length, 0), est = dias.reduce((s, d) => s + ((snap('estudo-' + d) || {}).min || 0), 0);
+  const agua = dias.map(d => aguaMl(snap('saude-' + d))).filter(x => x > 0), metas = itensPI('meta');
+  return `<div class="card"><h2>Sua semana</h2><div class="cap">${DM(dias[0])} a ${DM(h0)}</div><div class="kpis" style="margin-top:10px">
+   <div><div class="kv">${dev ? PCT(fez / dev) : '—'}</div><div class="ks">hábitos feitos</div></div>
+   <div><div class="kv">${INT(tarefas)}</div><div class="ks">tarefas concluídas</div></div>
+   <div><div class="kv">${(est / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h</div><div class="ks">de estudo</div></div>
+   <div><div class="kv">${agua.length ? L1(agua.reduce((a, b) => a + b, 0) / agua.length) : '—'}</div><div class="ks">água por dia</div></div></div>
+   ${metas.length ? `<div class="cap" style="margin-top:8px">Metas 2027: ${PCT(metas.reduce((s, m) => s + Math.min(1, (+m.data.atual || 0) / (+m.data.alvo || 1)), 0) / metas.length)} no geral.</div>` : ''}</div>`;
 }
 
 /* ===================== preferências ===================== */
@@ -390,6 +431,8 @@ function secInicio() {
   return `<div class="card"><div class="hero"><div class="ring" style="--p:${score}" role="img" aria-label="Dia ${score}% em dia"><span>${score}%</span></div><div><div class="kl">Seu dia</div><div style="font-size:15px;line-height:1.45;margin-top:2px">${score >= 80 ? 'Ótimo ritmo. Falta pouco.' : score >= 40 ? 'Bom começo. Siga o foco abaixo.' : 'Comece pelo primeiro item do foco.'}</div><div class="cap" style="margin-top:4px">Loja ${selo('snap-loja')} · Planner ${selo('snap-planner')}</div></div></div></div>
   <div class="chips-h" role="list">${chips.map(([t, c, ir]) => `<button class="ca ${c}" data-sec="${ir}" role="listitem">${E(t)}</button>`).join('')}</div>
   ${novid.length ? `<div class="card"><h2>O que mudou desde ontem</h2>${novid.slice(0, 6).map(n => `<div class="item"><span class="it"><b>${E(n.texto)}</b><span class="im">${E(n.fonte || '')}</span></span></div>`).join('')}</div>` : ''}
+  ${new Date().getHours() >= 19 ? fechamento() : ''}
+  ${[5, 6, 0].includes(new Date().getDay()) ? retroSemana() : ''}
   <div class="card"><h2>Próximas ações</h2><div class="cap">O que o painel recomenda agora, do mais urgente ao mais leve.</div>
    ${acoes.length ? acoes.slice(0, S.maisAcoes ? 12 : 4).map(x => `<div class="acao ${fs.has(x.chave) ? 'feito' : ''}"><span class="pri p${x.p}"></span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span>${x.tipo === 'rumo' ? `<input type="checkbox" class="chk" data-conc="${E(x.id)}" aria-label="Concluir no Rumo: ${E(x.titulo)}">` : `<button class="btn s" data-sec="${x.ir}" aria-label="Abrir ${E(x.ir)}">Abrir</button>`}</div>`).join('') + (acoes.length > 4 ? `<div class="acts"><button class="btn s" data-maisacoes="1">${S.maisAcoes ? 'Mostrar menos' : `Ver mais ${acoes.length - 4}`}</button></div>` : '') : vazio('Tudo em dia. Aproveite!')}
    <div style="margin-top:12px">${blocoAgua(true)}</div>
@@ -471,10 +514,13 @@ function secMetas() {
   const ms = itensPI('meta').sort((a, b) => String(a.data.area).localeCompare(String(b.data.area)));
   const areas = [...new Set(ms.map(m => m.data.area || 'Pessoal'))];
   return `<div class="card"><h2>Metas 2027</h2>
-  <form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
+  ${ms.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
   <label>Área<select class="in" name="area">${['Carreira', 'Dinheiro', 'Saúde', 'Negócios', 'Viagens', 'Estudo', 'Pessoal'].map(a => `<option>${a}</option>`).join('')}</select></label>
   <label>Alvo<input class="in" name="alvo" type="number" min="1" step="any" value="1" required></label><label>Unidade<input class="in" name="unidade" placeholder="livros, R$, kg…"></label>
-  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form>
+  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form></details>` : `<form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
+  <label>Área<select class="in" name="area">${['Carreira', 'Dinheiro', 'Saúde', 'Negócios', 'Viagens', 'Estudo', 'Pessoal'].map(a => `<option>${a}</option>`).join('')}</select></label>
+  <label>Alvo<input class="in" name="alvo" type="number" min="1" step="any" value="1" required></label><label>Unidade<input class="in" name="unidade" placeholder="livros, R$, kg…"></label>
+  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form>`}
   ${ms.length ? areas.map(a => `<h3>${E(a)}</h3>` + ms.filter(m => (m.data.area || 'Pessoal') === a).map(m => { const d = m.data, at = +d.atual || 0, al = +d.alvo || 1; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag">${INT(at)} de ${INT(al)} ${E(d.unidade || '')} · ${PCT(Math.min(1, at / al))}</span></div><div class="bar"><div style="width:${Math.min(100, at / al * 100)}%"></div></div>
    <label class="cap" style="display:flex;gap:6px;align-items:center;margin-top:8px">Próximo passo <input class="in" style="flex:1;padding:6px 8px" data-prox="${E(m.id)}" value="${E(d.proximo || '')}"></label>
    <div class="acts"><button class="btn s" data-meta="${E(m.id)}" data-d="-1">−1</button><button class="btn p s" data-meta="${E(m.id)}" data-d="1">+1</button><button class="btn s" data-meta="${E(m.id)}" data-d="fim">Concluir</button><button class="btn s" data-del="${E(m.id)}">Remover</button></div></div>`; }).join('')).join('') : vazio('Nenhuma meta ainda. Adicione a primeira acima.')}</div>`;
@@ -504,7 +550,7 @@ function secLeituras() {
   const ls = itensPI('livro');
   const grupo = (st, nome) => { const g = ls.filter(x => x.data.status === st); if (!g.length) return ''; return `<h3>${nome}</h3>` + g.map(x => { const l = x.data, pg = +l.pagina || 0, tot = +l.paginas || 0; return `<div class="item" style="display:block"><b style="font-weight:500">${E(l.titulo)}</b><span class="im">${E(l.autor || '')}${st === 'lendo' && tot ? ` · pág. ${pg} de ${tot} · faltam ${Math.max(0, tot - pg)}` : ''}${st === 'lido' && l.nota ? ' · ' + '★'.repeat(l.nota) : ''}</span>${st === 'lendo' && tot ? `<div class="bar"><div style="width:${Math.min(100, pg / tot * 100)}%"></div></div>` : ''}<div class="acts">${st === 'lendo' ? `<button class="btn p s" data-pag="${E(x.id)}">+10 pág.</button><button class="btn s" data-lst="${E(x.id)}" data-st="lido">Terminei</button>` : ''}${st === 'quero' ? `<button class="btn p s" data-lst="${E(x.id)}" data-st="lendo">Começar</button>` : ''}${st === 'lido' ? [1, 2, 3, 4, 5].map(n => `<button class="btn s" data-nota="${E(x.id)}" data-n="${n}" aria-label="Nota ${n}">${'★'.repeat(n)}</button>`).join('') : ''}<button class="btn s" data-del="${E(x.id)}">Remover</button></div></div>`; }).join(''); };
   return `<div class="card"><h2>Leituras</h2><div class="cap">Lidos: ${ls.filter(x => x.data.status === 'lido').length} · na fila: ${ls.filter(x => x.data.status === 'quero').length}</div>
-  <form class="form" id="fLivro"><label>Livro<input class="in" name="titulo" required></label><label>Autor<input class="in" name="autor"></label><label>Situação<select class="in" name="status"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select></label><label>Páginas<input class="in" type="number" name="paginas" min="1"></label><button class="btn p">Adicionar livro</button></form>
+  ${ls.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fLivro"><label>Livro<input class="in" name="titulo" required></label><label>Autor<input class="in" name="autor"></label><label>Situação<select class="in" name="status"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select></label><label>Páginas<input class="in" type="number" name="paginas" min="1"></label><button class="btn p">Adicionar livro</button></form></details>` : `<form class="form" id="fLivro"><label>Livro<input class="in" name="titulo" required></label><label>Autor<input class="in" name="autor"></label><label>Situação<select class="in" name="status"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select></label><label>Páginas<input class="in" type="number" name="paginas" min="1"></label><button class="btn p">Adicionar livro</button></form>`}
   ${ls.length ? grupo('lendo', 'Lendo') + grupo('quero', 'Quero ler') + grupo('lido', 'Lidos') : vazio('Nenhum livro ainda.')}</div>`;
 }
 
@@ -518,7 +564,7 @@ function secAprendizado() {
   <div class="card"><h2>Registrar estudo de hoje</h2><div class="acts">${[15, 30, 60].map(m => `<button class="btn ${m === 30 ? 'p' : ''} s" data-est="${m}">+${m} min</button>`).join('')}<button class="btn s" data-est="-15">−15</button></div>
   <div style="display:flex;gap:4px;align-items:flex-end;height:70px;margin-top:14px" role="img" aria-label="Minutos de estudo nos últimos 14 dias">${dias.map(d => { const m = (regs.find(r => r.dia === d) || {}).min || 0; return `<div title="${DM(d)}: ${m} min" style="flex:1;height:${Math.max(3, m / mx * 100)}%;background:${m ? 'var(--ac)' : 'var(--bg2)'};border-radius:4px 4px 2px 2px"></div>`; }).join('')}</div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>hoje</span></div></div>
   <div class="card"><h2>Cursos e trilhas</h2>
-  <form class="form" id="fCurso"><label>Curso<input class="in" name="titulo" required placeholder="Ex.: Revit MEP"></label><label>Onde<input class="in" name="onde" placeholder="Udemy, PUC, YouTube…"></label><label>Tema<select class="in" name="tema">${['BIM', 'Lean', 'Obra', 'Gestão', 'Finanças', 'Idiomas', 'Tecnologia', 'Outro'].map(t => `<option>${t}</option>`).join('')}</select></label><button class="btn p">Adicionar</button></form>
+  ${cursos.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fCurso"><label>Curso<input class="in" name="titulo" required placeholder="Ex.: Revit MEP"></label><label>Onde<input class="in" name="onde" placeholder="Udemy, PUC, YouTube…"></label><label>Tema<select class="in" name="tema">${['BIM', 'Lean', 'Obra', 'Gestão', 'Finanças', 'Idiomas', 'Tecnologia', 'Outro'].map(t => `<option>${t}</option>`).join('')}</select></label><button class="btn p">Adicionar</button></form></details>` : `<form class="form" id="fCurso"><label>Curso<input class="in" name="titulo" required placeholder="Ex.: Revit MEP"></label><label>Onde<input class="in" name="onde" placeholder="Udemy, PUC, YouTube…"></label><label>Tema<select class="in" name="tema">${['BIM', 'Lean', 'Obra', 'Gestão', 'Finanças', 'Idiomas', 'Tecnologia', 'Outro'].map(t => `<option>${t}</option>`).join('')}</select></label><button class="btn p">Adicionar</button></form>`}
   ${cursos.map(c => { const d = c.data, pr = Math.min(100, +d.prog || 0); return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag">${E(d.tema || '')} · ${pr}%</span></div><span class="im">${E(d.onde || '')}</span><div class="bar"><div style="width:${pr}%"></div></div><div class="acts"><button class="btn p s" data-cur="${E(c.id)}" data-d="10">+10%</button><button class="btn s" data-cur="${E(c.id)}" data-d="-10">−10%</button><button class="btn s" data-cur="${E(c.id)}" data-d="fim">Concluí</button><button class="btn s" data-del="${E(c.id)}">Remover</button></div></div>`; }).join('') || vazio('Nenhum curso ainda.')}</div>
   <div class="card"><h2>Tarefas de estudo · Rumo</h2>${linhaAgenda(tl, 'Nenhuma tarefa de estudo nos próximos 30 dias.')}</div>`;
 }
@@ -529,10 +575,13 @@ function secConcursos() {
   const prox = cs.find(c => c.data.prova && c.data.prova >= h0);
   return `${prox ? `<div class="card" style="background:linear-gradient(135deg,var(--acs),var(--card))"><div class="kl">Próxima prova</div><div class="kv">${diasAte(prox.data.prova) === 0 ? 'Hoje!' : `${diasAte(prox.data.prova)} dias`}</div><div class="ks">${E(prox.data.nome)} · ${DM(prox.data.prova)}</div></div>` : ''}
   <div class="card"><h2>Concursos</h2>
-  <form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form>
+  ${cs.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form></details>` : `<form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form>`}
   ${cs.map(c => { const d = c.data; const ins = d.inscricao && d.status === 'interesse' ? diasAte(d.inscricao) : null; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-weight:500">${E(d.nome)}</b><span class="badge">${E(STC[d.status] || 'De olho')}</span></div><span class="im">${[d.cargo, d.banca, d.taxa ? BRL(d.taxa) : ''].filter(Boolean).map(E).join(' · ')}</span>
    <span class="im">${d.inscricao ? `Inscrição até ${DM(d.inscricao)}${ins != null ? ` <b class="${ins < 0 ? 'neg' : ins <= 7 ? 'velho' : ''}">(${ins < 0 ? 'encerrada' : ins === 0 ? 'último dia' : `faltam ${ins} dias`})</b>` : ''}` : ''}${d.prova ? ` · Prova ${DM(d.prova)}${d.prova >= h0 ? ` (em ${diasAte(d.prova)} dias)` : ''}` : ''}</span>
    ${/^https?:\/\//.test(d.link || '') ? `<a class="im" href="${E(d.link)}" target="_blank" rel="noopener">Edital ↗</a>` : ''}
+   <div class="fases">${Object.keys(STC).map((k, i) => `<span class="${Object.keys(STC).indexOf(d.status || 'interesse') >= i ? 'on' : ''}"></span>`).join('')}</div><div class="fasesl">${Object.values(STC).map(v => `<span>${v}</span>`).join('')}</div>
+   ${(d.assuntos || []).length ? `<div style="margin-top:8px"><div class="kl">Assuntos do edital · ${(d.assuntos || []).filter(a => a.etapa > 0).length}/${d.assuntos.length} estudados</div>${d.assuntos.map((a, i) => `<div class="ass"><span class="it">${E(a.nome)}<span class="im">${a.etapa ? `revisão ${a.etapa} · próxima ${a.prox <= h0 ? '<b class="velho">hoje</b>' : DM(a.prox)}` : 'não estudado'}</span></span><button class="btn s" data-rev="${E(c.id)}" data-i="${i}">${a.etapa ? 'Revisei' : 'Estudei'}</button></div>`).join('')}</div>` : ''}
+   <form class="form" data-addass="${E(c.id)}" style="margin:6px 0 0;grid-template-columns:1fr auto"><input class="in" name="ass" placeholder="Novo assunto (ex.: NBR 6118, Licitações)" aria-label="Novo assunto"><button class="btn s">+ Assunto</button></form>
    <div class="acts"><select class="in" style="width:auto;padding:6px 8px" data-cst="${E(c.id)}" aria-label="Situação">${Object.entries(STC).map(([k, v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn s" data-del="${E(c.id)}">Remover</button></div></div>`; }).join('') || vazio('Nenhum concurso ainda. Cadastre o primeiro acima.')}</div>
   <div class="card"><h2>Tarefas de concursos · Rumo</h2>${linhaAgenda(tl, 'Nenhuma tarefa de concurso nos próximos 90 dias.')}</div>`;
 }
@@ -569,7 +618,7 @@ function desenha() {
   if (!secLigada(S.sec)) S.sec = 'inicio';
   const upd = [snap('snap-loja'), snap('snap-planner')].filter(x => x && x.em).sort((a, b) => new Date(a.em) - new Date(b.em))[0];
   const em = upd && upd.em ? new Date(upd.em) : null, velho = em && (Date.now() - em) > 18 * 3600e3;
-  const corpo = !S.carregado ? '<div class="vazio">Carregando…</div>' : ({ inicio: secInicio, hoje: secHoje, dinheiro: secDinheiro, loja: secLoja, senai: () => secArea('FIEMG', /fiemg|senai/i, 'SENAI'), fisk: () => secArea('Fisk', /fisk/i, 'Fisk', 'fisk'), habitos: secHabitos, metas: secMetas, saude: secSaude, leituras: secLeituras, aprendizado: secAprendizado, concursos: secConcursos, notas: secNotas, personalizar: secPersonalizar, mais: secMais }[S.sec] || secInicio)();
+  const corpo = !S.carregado ? '<div class="sk" style="height:96px"></div><div class="sk" style="height:40px"></div><div class="sk" style="height:260px"></div><div class="kpis"><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div></div>' : ({ inicio: secInicio, hoje: secHoje, dinheiro: secDinheiro, loja: secLoja, senai: () => secArea('FIEMG', /fiemg|senai/i, 'SENAI'), fisk: () => secArea('Fisk', /fisk/i, 'Fisk', 'fisk'), habitos: secHabitos, metas: secMetas, saude: secSaude, leituras: secLeituras, aprendizado: secAprendizado, concursos: secConcursos, notas: secNotas, personalizar: secPersonalizar, mais: secMais }[S.sec] || secInicio)();
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
@@ -602,7 +651,9 @@ document.addEventListener('click', async e => {
   if (d.pag) { const l = S.pi.get(d.pag); const tot = +l.data.paginas || 0, pg = (+l.data.pagina || 0) + 10; return grava(l.id, 'livro', { ...l.data, pagina: tot ? Math.min(tot, pg) : pg }, l.data); }
   if (d.lst) { const l = S.pi.get(d.lst); return grava(l.id, 'livro', { ...l.data, status: d.st, ...(d.st === 'lido' ? { pagina: l.data.paginas || l.data.pagina, fim: hoje() } : { pagina: 0 }) }, l.data); }
   if (d.nota) { const l = S.pi.get(d.nota); return grava(l.id, 'livro', { ...l.data, nota: +d.n }, l.data); }
+  if (d.rev) { const c = S.pi.get(d.rev); const as = (c.data.assuntos || []).map(x => ({ ...x })), a = as[+d.i]; const INT_ = [1, 7, 30, 60, 120]; a.etapa = (a.etapa || 0) + 1; a.prox = soma(hoje(), INT_[Math.min(a.etapa - 1, 4)]); if (navigator.vibrate) navigator.vibrate(10); return grava(c.id, 'concurso', { ...c.data, assuntos: as }, c.data); }
   if (d.checkin) { const dl = $('#checkin'), hj = snap('saude-' + hoje()) || {}, f = $('#fCheck'); f.sono.value = hj.sono ?? ''; f.peso.value = hj.peso ?? ''; f.treino.value = hj.treino ?? ''; f.estudo.value = (snap('estudo-' + hoje()) || {}).min || ''; dl.showModal(); return; }
+  if (d.diario) { const k = 'diario-' + hoje(); return grava(k, 'diario', { texto: ($('#diario') || {}).value || '' }); }
   if (d.maisacoes) { S.maisAcoes = !S.maisAcoes; return desenha(); }
   if (d.est) { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); }
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
@@ -629,6 +680,7 @@ $('#checkin').addEventListener('close', async () => {
 });
 document.addEventListener('submit', async e => {
   if (e.target.id === 'fCheck') return;
+  if (e.target.dataset.addass) { e.preventDefault(); const c = S.pi.get(e.target.dataset.addass), nome = e.target.ass.value.trim(); if (!nome || !c) return; return grava(c.id, 'concurso', { ...c.data, assuntos: [...(c.data.assuntos || []), { nome, etapa: 0, prox: '' }] }, c.data); }
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), num = x => x === '' || x == null ? null : +x;
   if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim() }, null);
   if (f.id === 'fLivro') return grava('livro-' + uid(), 'livro', { titulo: v.titulo.trim(), autor: (v.autor || '').trim(), status: v.status, paginas: num(v.paginas), pagina: 0, nota: null }, null);
