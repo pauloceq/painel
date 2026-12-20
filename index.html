@@ -147,9 +147,11 @@ dialog.sheet::before{content:"";display:block;width:40px;height:5px;border-radiu
 .resumo>summary::after{content:"▾";color:var(--tx3);transition:transform .2s}.resumo[open]>summary::after{transform:rotate(180deg)}.resumo[open]>summary .cap{display:none}
 .resumo .card{background:none;border:0;box-shadow:none;padding:12px 0 0;margin:0;border-top:1px solid var(--ln);border-radius:0;margin-top:12px}
 @media (max-width:640px){
- .wrap{padding:max(8px,env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom))}
+ .wrap{padding:max(8px,env(safe-area-inset-top)) 12px calc(150px + env(safe-area-inset-bottom))}
  header{position:sticky;top:0;z-index:9;margin:0 -12px 10px;padding:max(6px,env(safe-area-inset-top)) 12px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);align-items:center}
- header .cap{font-size:12px} h1{font-size:24px} .so-desk{display:none}
+ header .cap{font-size:12px;transition:opacity .15s,max-height .2s;max-height:40px;overflow:hidden} h1{font-size:24px;transition:font-size .2s} .so-desk{display:none!important}
+ .rolou header .cap{opacity:0;max-height:0} .rolou h1{font-size:18px}
+ .fab{display:flex!important} .item{min-height:44px} .acao{min-height:48px}
  .card{padding:14px;border-radius:16px} .sec{gap:10px}
  .card h2{font-size:16px} .btn{min-height:40px} .chk{width:30px;height:30px}
  .grid{gap:10px} .kpis{gap:8px}
@@ -160,6 +162,9 @@ dialog.sheet::before{content:"";display:block;width:40px;height:5px;border-radiu
 .ptr.on{transform:translate(-50%,0)}
 .btn.ico{min-width:36px;padding:6px 0;justify-content:center}
 .btn:disabled{opacity:.35;pointer-events:none}
+.fab{display:none;position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:11;width:56px;height:56px;border-radius:18px;border:0;background:var(--ac);color:#fff;font-size:28px;align-items:center;justify-content:center;box-shadow:0 6px 20px color-mix(in srgb,var(--ac) 40%,transparent),0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+@media (prefers-color-scheme:dark){.fab{color:#04130C}} :root.escuro .fab{color:#04130C} :root.claro .fab{color:#fff}
+.fab{transition:transform .2s,opacity .2s}.fab:active{transform:scale(.94)}.desce .fab{transform:translateY(90px);opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -539,7 +544,7 @@ function fluxo15() {
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
   const bars = dias.map((d, i) => `<rect x="${i * bw + 4}" y="${Y0 - (ent[d] || 0) / mx * (Y0 - 14)}" width="${bw - 8}" height="${(ent[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--ac)" opacity=".75"><title>${DM(d)} entra ${BRL(ent[d] || 0)}</title></rect><rect x="${i * bw + 4}" y="${Y0}" width="${bw - 8}" height="${(sai[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--bad)" opacity=".7"><title>${DM(d)} sai ${BRL(sai[d] || 0)}</title></rect>`).join('');
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)} ${(Y0 - v / mA * (Y0 - 14)).toFixed(1)}`).join('');
-  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="170" style="display:block" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="cap" style="position:absolute;right:0;top:calc(50% - 18px)">R$ 0</span></div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>${DM(dias[7])}</span><span>${DM(dias[14])}</span></div><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><span style="color:var(--ac)">■</span> entra</span><span><span style="color:var(--bad)">■</span> sai</span><span>— acumulado: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></span></div>`;
+  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="170" style="display:block" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="cap" style="position:absolute;left:0;top:calc(50% - 18px)">R$ 0</span></div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>${DM(dias[7])}</span><span>${DM(dias[14])}</span></div><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><span style="color:var(--ac)">■</span> entra</span><span><span style="color:var(--bad)">■</span> sai</span><span>— acumulado: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></span></div>`;
 }
 function secLoja() {
   const l = snap('snap-loja');
@@ -719,15 +724,19 @@ function desenha() {
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
-  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
+  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s so-desk" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
   <div class="sec">${corpo}</div></div>
-  <nav class="tabs" aria-label="Seções">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" data-sec="${s}" aria-selected="${S.sec === s}" ${S.sec === s ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${icone(s)}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}" ${!PRINCIPAIS.includes(S.sec) ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${IC.mais}</span>Mais</button></nav>`;
+  <button class="fab" data-cap="1" aria-label="Registro rápido">＋</button><nav class="tabs" aria-label="Seções">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" data-sec="${s}" aria-selected="${S.sec === s}" ${S.sec === s ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${icone(s)}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}" ${!PRINCIPAIS.includes(S.sec) ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${IC.mais}</span>Mais</button></nav>`;
   if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (_) {} } }
 }
 function secMais() {
   return `<div class="mais">${SECS.filter(([s]) => !PRINCIPAIS.includes(s) && secLigada(s)).map(([s, ic, n]) => `<button class="btn" data-sec="${s}">${ic} ${E(n)}</button>`).join('')}</div>`;
 }
-function vai(s) { S.sec = s; history.replaceState(null, '', '#' + s); desenha(); scrollTo(0, 0); }
+function vai(s) {
+  const lista = [...PRINCIPAIS, 'mais'], de = lista.indexOf(S.sec), para = lista.indexOf(s);
+  S.sec = s; history.replaceState(null, '', '#' + s); desenha(); scrollTo(0, 0);
+  if (ehCel() && de >= 0 && para >= 0 && de !== para && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const el = document.querySelector('.sec'); if (el && el.animate) el.animate([{ transform: `translateX(${para > de ? 28 : -28}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+}
 
 /* ===================== eventos ===================== */
 document.addEventListener('click', async e => {
@@ -773,13 +782,14 @@ document.addEventListener('change', async e => {
 let buscaT = null;
 document.addEventListener('input', e => { if (e.target.id === 'busca') { S.busca = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(desenha, 180); } });
 mqCel.addEventListener('change', () => desenha());
+let yAnt = 0; addEventListener('scroll', () => { const r = document.documentElement; r.classList.toggle('rolou', scrollY > 24); if (Math.abs(scrollY - yAnt) > 12) { r.classList.toggle('desce', scrollY > yAnt && scrollY > 120); yAnt = scrollY; } }, { passive: true });
 (() => {
   let x0 = null, y0 = null, alvo = null, ptr = null;
   const ind = document.createElement('div'); ind.className = 'ptr'; ind.textContent = '↓ Solte para atualizar'; document.body.appendChild(ind);
   addEventListener('touchstart', e => { if (document.querySelector('dialog[open]')) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; alvo = e.target; ptr = scrollY <= 0; }, { passive: true });
-  addEventListener('touchmove', e => { if (y0 == null || !ptr) return; const dy = e.touches[0].clientY - y0; ind.classList.toggle('on', dy > 80 && Math.abs(e.touches[0].clientX - x0) < 40); }, { passive: true });
+  addEventListener('touchmove', e => { if (y0 == null || !ptr) return; const dy = e.touches[0].clientY - y0, ok = dy > 80 && Math.abs(e.touches[0].clientX - x0) < 40; if (dy > 10 && Math.abs(e.touches[0].clientX - x0) < 40) { ind.style.transform = `translate(-50%,${Math.min(0, -60 + dy * .7)}px)`; ind.textContent = ok ? '↻ Solte para atualizar' : '↓ Puxe para atualizar'; if (ok && !ind.classList.contains('on') && navigator.vibrate) navigator.vibrate(10); } ind.classList.toggle('on', ok); }, { passive: true });
   addEventListener('touchend', async e => {
-    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; const el = alvo; x0 = y0 = null;
+    ind.style.transform = ''; if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; const el = alvo; x0 = y0 = null;
     if (ind.classList.contains('on')) { ind.textContent = 'Atualizando…'; await carrega(); desenha(); ind.classList.remove('on'); ind.textContent = '↓ Solte para atualizar'; return; }
     if (!ehCel() || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
     if (el && el.closest && el.closest('.chips-h,.chips,svg,input,textarea,select,.kpis,dialog,nav')) return;
