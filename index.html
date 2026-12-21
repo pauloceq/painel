@@ -186,6 +186,8 @@ a{color:var(--ac-tx,var(--ac))}
 @media (max-width:640px){.chk{width:30px;height:30px}}
 a.btn.ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;text-decoration:none;color:var(--tx);font-size:16px}
 .item.lnk{color:inherit;text-decoration:none}.item.lnk:hover b{text-decoration:underline}
+@media (max-width:640px){.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+.item>.chk,.item>a.btn.ico{margin-left:auto}.item a.btn.ico{width:34px;height:34px;border-radius:9px}
 </style>
 </head>
 <body>
@@ -434,6 +436,7 @@ function fechamento() {
   const h0 = hoje(), am = soma(h0, 1), feitas = feitasEm(h0), hp = habitosR().filter(h => habDevido(h, h0) && !(h.log || []).includes(h0)), amanha = agenda(am, am), dia = snap('diario-' + h0) || {};
   return `<div class="card noite"><h2>🌙 Fechamento do dia</h2><div class="cap">${feitas.length} tarefa${feitas.length === 1 ? '' : 's'} concluída${feitas.length === 1 ? '' : 's'} hoje${feitas.length ? ': ' + feitas.slice(0, 4).map(t => E(t.t)).join(', ') : ''}.</div>
   ${hp.length ? `<h3>Quais atividades diárias você fez?</h3>${hp.map(x => `<label class="item"><span class="it"><b>${E((x.emoji || '') + ' ' + x.nome)}</b></span><input type="checkbox" class="chk" data-hab="${E(x._id)}" aria-label="Fiz hoje: ${E(x.nome)}"></label>`).join('')}` : '<p class="cap pos">Todos os hábitos de hoje feitos. 👏</p>'}
+  ${(() => { const pend = agenda(h0, h0).filter(t => t.fonte !== 'sc' && !t.prev && t._id); return pend.length ? `<h3>Ainda abertas hoje</h3>${pend.slice(0, 8).map(t => `<div class="item"><span class="it"><b>${E(t.t)}</b><span class="im">${t.h ? t.h + ' · ' : ''}${E(nomeLista(t.l))}${t.atrasada ? ' · atrasada' : ''}</span></span>${t.rep ? '' : `<button class="btn s" data-adia="${E(t._id)}" aria-label="Passar para amanhã: ${E(t.t)}">Amanhã</button>`}<input type="checkbox" class="chk" data-conc="${E(t._id)}" aria-label="Concluir no Rumo: ${E(t.t)}"></div>`).join('')}` : ''; })()}
   <h3>Amanhã</h3>${amanha.length ? amanha.slice(0, 5).map(t => `<div class="item"><span class="hr">${E(t.h || '—')}</span><span class="it"><b>${E(t.t)}</b></span></div>`).join('') : '<p class="cap">Nada marcado.</p>'}
   <h3>Uma linha sobre hoje</h3>${(() => { const n = (S.sc || []).filter(r => r.data && r.data.tipo === 'Diário' && r.data.data === h0).length; return n ? `<p class="cap">✓ ${n} anotação${n > 1 ? 'ões' : ''} no diário de hoje.</p>` : ''; })()}<textarea class="in" id="diario" rows="2" placeholder="O que foi bom? O que ficou?">${E(dia.texto || '')}</textarea><div class="acts"><button class="btn p s" data-diario="1">Guardar no diário</button><a class="btn s" href="https://pauloceq.github.io/rumo/#fechar" target="_blank" rel="noopener">Fechar o dia no Rumo ↗</a></div></div>`;
 }
@@ -522,7 +525,7 @@ function secInicio() {
    alertas: () => `<div class="chips-h" role="list">${chips.map(([t, c, ir]) => `<button class="ca ${c}" data-sec="${ir}" role="listitem">${E(t)}</button>`).join('')}</div>`,
    fechamento: () => `${new Date().getHours() >= 19 ? fechamento() : ''}`,
    acoes: () => `<div class="card"><h2>Próximas ações</h2><div class="cap">O que o painel recomenda agora, do mais urgente ao mais leve.</div>
-   ${acoes.length ? acoes.slice(0, S.maisAcoes ? 12 : 4).map(x => `<div class="acao ${fs.has(x.chave) ? 'feito' : ''}"><span class="pri p${x.p}"></span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span>${x.tipo === 'rumo' ? `<input type="checkbox" class="chk" data-conc="${E(x.id)}" aria-label="Concluir no Rumo: ${E(x.titulo)}">` : x.tipo === 'sc' ? `<a class="btn s" href="https://pauloceq.github.io/cerebro/#n-${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Ver nota ↗</a>` : `<button class="btn s" data-sec="${x.ir}" aria-label="Abrir ${E(x.ir)}">Abrir</button>`}</div>`).join('') + (acoes.length > 4 ? `<div class="acts"><button class="btn s" data-maisacoes="1">${S.maisAcoes ? 'Mostrar menos' : `Ver mais ${acoes.length - 4}`}</button></div>` : '') : vazio('Tudo em dia. Aproveite!')}
+   ${acoes.length ? acoes.slice(0, S.maisAcoes ? 12 : 3).map(x => `<div class="acao ${fs.has(x.chave) ? 'feito' : ''}"><span class="pri p${x.p}"></span><span class="it"><b>${E(x.titulo)}</b><span class="im">${E(x.origem)}</span></span>${x.tipo === 'rumo' ? `<input type="checkbox" class="chk" data-conc="${E(x.id)}" aria-label="Concluir no Rumo: ${E(x.titulo)}">` : x.tipo === 'sc' ? `<a class="btn s" href="https://pauloceq.github.io/cerebro/#n-${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Ver nota ↗</a>` : `<button class="btn s" data-sec="${x.ir}" aria-label="Abrir ${E(x.ir)}">Abrir</button>`}</div>`).join('') + (acoes.length > 3 ? `<div class="acts"><button class="btn s" data-maisacoes="1">${S.maisAcoes ? 'Mostrar menos' : `Ver mais ${acoes.length - 3}`}</button></div>` : '') : vazio('Tudo em dia. Aproveite!')}
    </div>`,
    agua: () => `<div class="card"><h2>Água e check-in</h2>${blocoAgua(true)}
    <div class="acts"><button class="btn s" data-checkin="1">📝 Check-in rápido do dia</button></div></div>`,
@@ -732,18 +735,23 @@ function interpreta(txt) {
   if (h && !d) d = h0;
   return { t: t.trim() || txt.trim(), d, h, l, pri, tags, listaPedida };
 }
+const PEND_K = 'painel-pend';
+const pendentes = () => { try { return JSON.parse(localStorage.getItem(PEND_K) || '[]'); } catch (_) { return []; } };
+const guardaPend = l => { try { localStorage.setItem(PEND_K, JSON.stringify(l)); } catch (_) {} };
+async function enviaPend() { const l = pendentes(); if (!l.length || !navigator.onLine) return; const resto = []; for (const op of l) { const r = op.tab === 'rumo_itens' ? await sb.from('rumo_itens').insert(op.row) : await sb.from('sc_registros').upsert(op.row); if (r.error && !/duplicate/i.test(r.error.message || '')) resto.push(op); } guardaPend(resto); if (l.length > resto.length) { toast(`${l.length - resto.length} registro(s) guardado(s) offline foram enviados.`); carrega().then(desenha); } }
+addEventListener('online', enviaPend);
 async function novaTarefaRumo(txt) {
   const x = interpreta(txt), id = 'pn' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const data = { t: x.t, n: '', l: x.l, d: x.d, h: x.h, rep: '', pri: x.pri, tags: x.tags, sub: [], st: 0, cr: new Date().toISOString(), lemb: x.h ? '15' : '' };
   const { error } = await sb.from('rumo_itens').insert({ id, k: 'tarefa', data, apagado: false });
-  if (error) { toast('Não foi possível criar no Rumo. Tente de novo.'); return null; }
+  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { guardaPend([...pendentes(), { tab: 'rumo_itens', row: { id, k: 'tarefa', data, apagado: false } }]); toast('Sem internet: a tarefa fica guardada e vai para o Rumo quando a conexão voltar.'); return id; } toast('Não foi possível criar no Rumo. Tente de novo.'); return null; }
   S.rumo.push({ id, k: 'tarefa', data }); desenha(); if (x.listaPedida && !x.l) setTimeout(() => toast(`Lista "${x.listaPedida}" não encontrada: a tarefa ficou na Caixa de entrada do Rumo.`), 1600); return id;
 }
 async function novaNotaSC(txt, tipo) {
   const linhas = txt.trim().split('\n'), id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), agora = new Date().toISOString();
   const data = { data: hoje(), hora: '', tipo, titulo: linhas[0].slice(0, 120), texto: linhas.slice(1).join('\n') || (linhas[0].length > 120 ? linhas[0] : ''), area: '', servico: '', empresa: '', pessoas: [], tags: [], status: '', prazo: '', link: '', origem: 'painel', criadoEm: agora, atualizadoEm: agora };
   const { error } = await sb.from('sc_registros').upsert({ id, data });
-  if (error) { toast('Não foi possível salvar no Segundo cérebro.'); return false; }
+  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { guardaPend([...pendentes(), { tab: 'sc_registros', row: { id, data } }]); toast('Sem internet: a nota fica guardada e vai para o Segundo cérebro quando a conexão voltar.'); return true; } toast('Não foi possível salvar no Segundo cérebro.'); return false; }
   (S.sc = S.sc || []).push({ id, data }); desenha(); return true;
 }
 function secPersonalizar() {
@@ -778,7 +786,7 @@ function desenha() {
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
-  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s so-desk" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
+  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em && S.sec !== 'inicio' ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s so-desk" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
   <div class="sec">${corpo}</div></div>
   <button class="fab" data-cap="1" aria-label="Registro rápido">＋</button><nav class="tabs" aria-label="Seções">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" data-sec="${s}" aria-selected="${S.sec === s}" ${S.sec === s ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${icone(s)}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}" ${!PRINCIPAIS.includes(S.sec) ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${IC.mais}</span>Mais</button></nav>`;
   if (foco) { const el = document.getElementById(foco); if (el) { S.refoco = true; el.focus(); S.refoco = false; if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (_) {} } }
@@ -814,18 +822,20 @@ document.addEventListener('click', async e => {
   if (d.rev) { const c = S.pi.get(d.rev); const as = (c.data.assuntos || []).map(x => ({ ...x })), a = as[+d.i]; const INT_ = [1, 7, 30, 60, 120]; a.etapa = d.errei ? 1 : (a.etapa || 0) + 1; a.erros = (a.erros || 0) + (d.errei ? 1 : 0); a.prox = soma(hoje(), INT_[Math.min(a.etapa - 1, 4)]); if (navigator.vibrate) navigator.vibrate(10); return grava(c.id, 'concurso', { ...c.data, assuntos: as }, c.data); }
   if (d.cap) { const dl = $('#captura'); $('#fCap').reset(); dl.showModal(); return; }
   if (d.checkin) { const dl = $('#checkin'), hj = snap('saude-' + hoje()) || {}, f = $('#fCheck'); f.sono.value = hj.sono ?? ''; f.peso.value = hj.peso ?? ''; f.treino.value = hj.treino ?? ''; f.estudo.value = (snap('estudo-' + hoje()) || {}).min || ''; dl.showModal(); return; }
-  if (d.diario) { const tx = (($('#diario') || {}).value || '').trim(); if (!tx) return toast('Escreva algo antes de guardar.');
+  if (d.diario) { if (S.salvandoDiario) return; const tx = (($('#diario') || {}).value || '').trim(); if (!tx) return toast('Escreva algo antes de guardar.'); S.salvandoDiario = true; b.disabled = true;
     const H = hoje(), agora = new Date().toISOString(), id = 'diario-' + H + '-' + Math.random().toString(36).slice(2, 6);
     const { error } = await sb.from('sc_registros').insert({ id, data: { titulo: 'Diário · ' + new Date(H + 'T12:00').toLocaleDateString('pt-BR'), texto: tx, tipo: 'Diário', data: H, hora: new Date().toTimeString().slice(0, 5), area: 'Pessoal', servico: '', empresa: '', pessoas: [], tags: [], status: '', prazo: '', link: '', origem: 'painel', criadoEm: agora, atualizadoEm: agora } });
+    S.salvandoDiario = false; b.disabled = false;
     if (error) return toast('Não deu para guardar agora. O texto continua aqui; tente de novo.');
-    (S.sc = S.sc || []).push({ id, data: { tipo: 'Diário', data: H, texto: tx } }); await grava('diario-' + H, 'diario', { texto: '' }); toast('Guardado no diário do Segundo cérebro.'); return; }
+    $('#diario').value = ''; (S.sc = S.sc || []).push({ id, data: { tipo: 'Diário', data: H, texto: tx } }); await grava('diario-' + H, 'diario', { texto: '' }); toast('Guardado no diário do Segundo cérebro.'); return; }
   if (d.maisacoes) { S.maisAcoes = !S.maisAcoes; return desenha(); }
   if (d.pomo) { if (d.pomo === 'parar') return fimPomo(true); const m = +d.pomo; S.pomo = { ini: Date.now(), fim: Date.now() + m * 60000, dia: hoje() }; try { localStorage.setItem('painel-pomo', JSON.stringify(S.pomo)); } catch (_) {} tickPomo(); return desenha(); }
   if (d.est) return fila(() => { const k = 'estudo-' + hoje(), ant = snap(k); return grava(k, 'estudo', { min: Math.max(0, ((ant || {}).min || 0) + +d.est) }, ant); });
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
   if (d.bcel) { if (d.bcel === '__reset') return salvaCel(null); const on = ordemCel().slice(); const i = on.indexOf(d.bcel); if (i >= 0) on.splice(i, 1); else on.push(d.bcel); return salvaCel(on); }
   if (d.bmove) { const on = ordemCel().slice(), i = on.indexOf(d.bmove), j = i + +d.d; if (i < 0 || j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; return salvaCel(on); }
-  if (d.paga) { const tx = S.finTx.find(t => t.i === d.paga); if (!tx) return; const { error } = await sb.from('fin_tx').update({ st: 1 }).eq('i', tx.i); if (error) return toast('Não foi possível marcar no Finanças.'); tx.st = 1; desfazer = async () => { await sb.from('fin_tx').update({ st: 2 }).eq('i', tx.i); tx.st = 2; desenha(); }; toast('Marcada como paga no Finanças.', true); return desenha(); }
+  if (d.adia) { const row = S.rumo.find(x => x.id === d.adia && x.k === 'tarefa'); if (!row) return; const ant = { ...row.data }, nv = { ...row.data, d: soma(hoje(), 1) }; b.disabled = true; const { error } = await sb.from('rumo_itens').update({ data: nv }).eq('id', row.id).eq('k', 'tarefa'); b.disabled = false; if (error) return toast('Não foi possível mudar no Rumo.'); row.data = nv; desfazer = async () => { const { error: e2 } = await sb.from('rumo_itens').update({ data: ant }).eq('id', row.id).eq('k', 'tarefa'); if (!e2) { row.data = ant; desenha(); } }; toast('Passada para amanhã no Rumo.', true); return desenha(); }
+  if (d.paga) { const tx = S.finTx.find(t => String(t.i) === d.paga); if (!tx) return toast('Lançamento não encontrado. Atualize o painel.'); b.disabled = true; const { error } = await sb.from('fin_tx').update({ st: 1 }).eq('i', tx.i).eq('st', 2); b.disabled = false; if (error) return toast('Não foi possível marcar no Finanças.'); tx.st = 1; desfazer = async () => { const { error: e2 } = await sb.from('fin_tx').update({ st: 2 }).eq('i', tx.i); if (e2) return toast('Não deu para desfazer. Confira no Finanças.'); tx.st = 2; desenha(); }; toast('Marcada como paga no Finanças.', true); return desenha(); }
   if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); if (await grava('prefs', 'prefs', p, ant)) toast(`Perfil "${n}" aplicado.`); return; }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
@@ -930,7 +940,7 @@ async function gravaPorLink() {
   const gravou = await gravaPorLink();
   const h = location.hash.slice(1);
   desenha();
-  await carrega(); retomaPomo();
+  await carrega(); retomaPomo(); enviaPend();
   const p = prefs();
   S.sec = SECS.some(x => x[0] === h) || h === 'mais' ? h : (!gravou && p.inicial) || 'inicio';
   desenha();
