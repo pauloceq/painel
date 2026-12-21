@@ -306,7 +306,7 @@ function proxD(d, rep) {
   else if (rep === 'mes') x.setMonth(x.getMonth() + 1);
   else if (rep === 'ano') x.setFullYear(x.getFullYear() + 1);
   else if (rep && rep.startsWith('semana:')) { const ds = rep.slice(7).split(',').map(Number); do x.setDate(x.getDate() + 1); while (!ds.includes(x.getDay())); }
-  else x.setDate(x.getDate() + 3650);
+  else x.setDate(x.getDate() + 1);
   return iso(x);
 }
 /* ocorrências de tarefas abertas entre a e b (inclui repetições e atrasadas no dia de hoje) */
