@@ -173,6 +173,18 @@ button,.tab,.chip,.ca,nav,.fab,.ck-dir,.kpi{-webkit-user-select:none;user-select
 a{color:var(--ac-tx,var(--ac))}
 .ini2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}.ini2 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 @media (max-width:900px){.ini2{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1000px){
+ nav.tabs{top:0;bottom:0;right:auto;width:92px;flex-direction:column;justify-content:flex-start;gap:6px;padding:max(18px,env(safe-area-inset-top)) 8px 18px;border-top:0;border-right:1px solid var(--ln)}
+ nav.tabs .tab{max-width:none;flex:0 0 auto;min-height:62px}
+ body{padding-left:92px}
+ .toast{left:calc(50% + 46px)}
+}
+.chk{appearance:none;-webkit-appearance:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--tx3);background:transparent;display:inline-grid;place-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.chk::after{content:"";width:12px;height:7px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px) scale(0);transition:transform .15s}
+.chk:checked{background:var(--ac);border-color:var(--ac)}.chk:checked::after{transform:rotate(-45deg) translate(1px,-1px) scale(1)}
+.chk:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (max-width:640px){.chk{width:30px;height:30px}}
+a.btn.ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;text-decoration:none;color:var(--tx);font-size:16px}
 </style>
 </head>
 <body>
@@ -363,7 +375,7 @@ function finResumo() {
   const rec = doMes.filter(t => t.t === 1).reduce((s, t) => s + t.a, 0);
   const desp = doMes.filter(t => t.t === 2).reduce((s, t) => s + t.a, 0);
   const pend = S.finTx.filter(t => t.st === 2 && !t.k && !isX(t) && t.t === 2 && t.a >= 1 && t.v <= soma(hoje(), 15))
-    .map(t => ({ data: t.v, descricao: t.n || (C[t.c] ? C[t.c].n : 'Lançamento'), frente: C[t.c] ? C[t.c].f : 'Pessoal', valor: t.a, fonte: 'Finanças' }))
+    .map(t => ({ data: t.v, descricao: t.n || (C[t.c] ? C[t.c].n : 'Lançamento'), frente: C[t.c] ? C[t.c].f : 'Pessoal', valor: t.a, fonte: 'Finanças', i: t.i }))
     .sort((a, b) => a.data.localeCompare(b.data));
   const receber = S.finTx.filter(t => t.st === 2 && !t.k && !isX(t) && t.t === 1 && t.v.slice(0, 7) === mes).reduce((s, t) => s + t.a, 0);
   return { rec, desp, saldo: rec - desp, pend, receber, temDados: S.finTx.length > 0 };
@@ -540,7 +552,7 @@ function secDinheiro() {
    ${!pl ? '<div class="cap">Meu Planner: aguardando o Duet.</div>' : ''}${!fin.temDados ? `<div class="cap">Finanças: ${S.erro.fin ? 'sem acesso às tabelas' : 'sem lançamentos no mês'}.</div>` : ''}</div>
   <div class="card"><h2>Próximos 15 dias</h2><div class="cap">Entradas e saídas pendentes por dia (Meu Planner + Finanças). A linha mostra o acumulado.</div>${fluxo15()}</div>
   <div class="card"><h2>Contas a pagar (próximos 15 dias e atrasadas)</h2><div class="cap">Juntando o Meu Planner (resumo do Duet) e o app Finanças (ao vivo). <a href="https://pauloceq.github.io/financas/" target="_blank" rel="noopener">Finanças ↗</a> · <a href="https://web.meuplannerfinanceiro.com.br" target="_blank" rel="noopener">Meu Planner ↗</a></div>
-  ${contas.map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : diasAte(c.data) <= 2 ? 'velho' : ''}">${DM(c.data)} · ${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag" style="font-weight:600;color:var(--tx)">${BRL(c.valor)}</span></div>`).join('') || vazio('Nenhuma conta pendente.')}
+  ${contas.map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : diasAte(c.data) <= 2 ? 'velho' : ''}">${DM(c.data)} · ${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag" style="font-weight:600;color:var(--tx)">${BRL(c.valor)}</span>${c.i ? `<button class="btn s" data-paga="${E(c.i)}" aria-label="Marcar como paga no Finanças: ${E(c.descricao)}">Paga</button>` : ''}</div>`).join('') || vazio('Nenhuma conta pendente.')}
   ${contas.length ? `<div class="item"><span class="it"><b>Total</b></span><span class="tag" style="font-weight:700;color:var(--tx)">${BRL(contas.reduce((s, c) => s + c.valor, 0))}</span></div>` : ''}</div>
   ${pl && (pl.pendentes || []).some(x => x.tipo === 'Receita') ? `<div class="card"><h2>A receber · Meu Planner</h2>${pl.pendentes.filter(x => x.tipo === 'Receita').map(x => `<div class="item"><span class="it"><b>${E(x.descricao)}</b><span class="im">${DM(x.data)} · ${E(x.categoria || '')}</span></span><span class="tag pos">${BRL(x.valor)}</span></div>`).join('')}</div>` : ''}`;
 }
@@ -810,6 +822,7 @@ document.addEventListener('click', async e => {
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
   if (d.bcel) { if (d.bcel === '__reset') return salvaCel(null); const on = ordemCel().slice(); const i = on.indexOf(d.bcel); if (i >= 0) on.splice(i, 1); else on.push(d.bcel); return salvaCel(on); }
   if (d.bmove) { const on = ordemCel().slice(), i = on.indexOf(d.bmove), j = i + +d.d; if (i < 0 || j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; return salvaCel(on); }
+  if (d.paga) { const tx = S.finTx.find(t => t.i === d.paga); if (!tx) return; const { error } = await sb.from('fin_tx').update({ st: 1 }).eq('i', tx.i); if (error) return toast('Não foi possível marcar no Finanças.'); tx.st = 1; desfazer = async () => { await sb.from('fin_tx').update({ st: 2 }).eq('i', tx.i); tx.st = 2; desenha(); }; toast('Marcada como paga no Finanças.', true); return desenha(); }
   if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); if (await grava('prefs', 'prefs', p, ant)) toast(`Perfil "${n}" aplicado.`); return; }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
