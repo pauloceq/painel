@@ -198,6 +198,7 @@ a.btn.ico{display:inline-flex;align-items:center;justify-content:center;width:40
 .acao.top{background:color-mix(in srgb,var(--ac) 9%,transparent);border-radius:12px;padding:12px;margin:4px -6px 6px;border-bottom:0}.acao.top b{font-size:16px}.comece{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ac-tx,var(--ac));margin:10px 0 2px}
 .ck-bot .kl .cap{display:block;font-size:11px}
 .velho-v{opacity:.55}
+.urg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.urg span{font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
 </style>
 </head>
 <body>
@@ -349,7 +350,7 @@ function agenda(a, b, filtro = () => true) {
     if (t.rep) { let n = t.d, k = 0; while (k++ < 2000) { n = proxD(n, t.rep); if (n > b) break; if (n >= a && n > t.d) L.push({ ...t, dia: n, prev: true }); } }
   }
   for (const r of (S.sc || [])) { const x = r.data || {}; if (!['Compromisso', 'Reunião'].includes(x.tipo) || !x.data || x.status === 'feita') continue; if (x.data < a || x.data > b) continue;
-    const c = /senai|puc|fiemg/i.test(x.area || '') ? 'trab' : /fisk|caf/i.test(x.area || '') ? 'neg' : 'pes'; if (S.ctx && S.sec === 'hoje' && c !== S.ctx) continue;
+    if (!filtro({ t: x.titulo || '', l: '', fonte: 'sc', area: x.area || '' })) continue;
     L.push({ t: x.titulo || '(sem título)', dia: x.data, h: x.hora || '', fonte: 'sc', scId: r.id, area: x.area || '' }); }
   return L.sort((x, y) => (x.dia + (x.h || '99')).localeCompare(y.dia + (y.h || '99')));
 }
@@ -553,7 +554,7 @@ function secInicio() {
   return `<div class="ini2"><div class="col">${[B.cockpit(), B.alertas(), B.fechamento(), B.acoes(), B.agua()].join('')}</div><div class="col">${[B.hoje(), B.contas(), B.resumo()].join('')}</div></div>`;
 }
 const CTX = { '': 'Tudo', trab: 'Trabalho', neg: 'Negócios', pes: 'Pessoal' };
-function ctxDe(t) { const n = nomeLista(t.l).toLowerCase(); if (/fiemg|senai|puc/.test(n)) return 'trab'; if (/fisk|caf[eé]/.test(n)) return 'neg'; return 'pes'; }
+function ctxDe(t) { if (t.fonte === 'sc') return /senai|puc|fiemg/i.test(t.area || '') ? 'trab' : /fisk|caf/i.test(t.area || '') ? 'neg' : 'pes'; const n = nomeLista(t.l).toLowerCase(); if (/fiemg|senai|puc/.test(n)) return 'trab'; if (/fisk|caf[eé]/.test(n)) return 'neg'; return 'pes'; }
 function secHoje() {
   const h0 = hoje(), L = agenda(h0, soma(h0, 6), t => !S.ctx || ctxDe(t) === S.ctx), por = {};
   for (const t of tarefasR().filter(t => !t.st)) { const n = nomeLista(t.l); por[n] = (por[n] || 0) + 1; }
@@ -596,7 +597,7 @@ function secLoja() {
   if (!l) return vazio('Os números da loja chegam com a próxima atualização do Duet.');
   const r = l.resumo || {}, cs = (l.contas || []).filter(c => +c.faturamento > 0);
   const marg = cs.map(c => ({ l: c.conta, v: +c.lucro / +c.faturamento })).sort((a, b) => b.v - a.v);
-  const tl = agenda(hoje(), soma(hoje(), 30), t => /caf[eé]\s*e\s*queijo/i.test(nomeLista(t.l)));
+  const tl = agenda(hoje(), soma(hoje(), 30), t => /caf[eé]\s*e\s*queijo/i.test(t.fonte === 'sc' ? t.area : nomeLista(t.l)));
   return `<div class="kpis">
    ${kpi('Vendas no mês', INT(r.vendas_mes), `Hoje: ${INT(r.vendas_hoje)}`, 'loja')}
    ${kpi('Faturamento', BRL(r.faturamento_mes), `Líquido ${BRL(r.liquido_mes)}`, 'loja')}
@@ -617,7 +618,7 @@ function cascata(r) {
   return it.map(([n, v, base, cor]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${E(n)}</span><span><b>${BRL(v)}</b> <span class="cap">${PCT(v / fat)}</span></span></div><div style="position:relative;height:10px;border-radius:6px;background:var(--ln);margin-top:4px;overflow:hidden"><div style="position:absolute;top:0;bottom:0;border-radius:6px;left:${base / fat * 100}%;width:${Math.max(1, v / fat * 100)}%;background:${cor}"></div></div></div>`).join('');
 }
 function secArea(nomeL, rx, espaco, frente) {
-  const tl = agenda(hoje(), soma(hoje(), 30), t => rx.test(nomeLista(t.l)));
+  const tl = agenda(hoje(), soma(hoje(), 30), t => rx.test(t.fonte === 'sc' ? t.area : nomeLista(t.l)));
   const ns = notasSC().filter(n => n.area === espaco).sort((a, b) => String(b.upd).localeCompare(String(a.upd))).slice(0, 8);
   const contas = frente ? contasPendentes().filter(c => new RegExp(frente, 'i').test(c.frente || '') || new RegExp(frente, 'i').test(c.descricao || '')) : [];
   return `<div class="grid"><div class="card"><h2>Agenda ${E(nomeL)}</h2>${linhaAgenda(tl, 'Nenhuma tarefa nos próximos 30 dias.')}</div>
@@ -634,18 +635,20 @@ function secHabitos() {
   ${hs.map(h => `<tr><td>${E(h.emoji || '')} ${E(h.nome)}</td>${dias.map(d => `<td class="n">${(h.log || []).includes(d) ? '●' : habDevido(h, d) ? '<span style="color:var(--tx3)">○</span>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function secMetas() {
-  const ms = itensPI('meta').sort((a, b) => String(a.data.area).localeCompare(String(b.data.area)));
+  const h0 = hoje(), est = m => { const d = m.data, at = +d.atual || 0, al = +d.alvo || 1; if (at >= al) return 4; if (d.prazo && d.prazo < h0) return 1; if (d.prazo && d.prazo <= soma(h0, 7)) return 2; return 3; };
+  const ESTM = { 1: ['Atrasada', 'neg'], 2: ['Vence em breve', 'velho'], 3: ['Em andamento', ''], 4: ['Concluída', 'pos'] };
+  const ms = itensPI('meta').sort((a, b) => est(a) - est(b) || String(a.data.prazo || '9').localeCompare(String(b.data.prazo || '9')) || ((+b.data.atual || 0) / (+b.data.alvo || 1)) - ((+a.data.atual || 0) / (+a.data.alvo || 1)) || String(a.data.titulo).localeCompare(String(b.data.titulo)));
   const areas = [...new Set(ms.map(m => m.data.area || 'Pessoal'))];
   return `<div class="card"><h2>Metas 2027</h2>
   ${ms.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
   <label>Área<select class="in" name="area">${['Carreira', 'Dinheiro', 'Saúde', 'Negócios', 'Viagens', 'Estudo', 'Pessoal'].map(a => `<option>${a}</option>`).join('')}</select></label>
   <label>Alvo<input class="in" name="alvo" type="number" min="1" step="any" value="1" required></label><label>Unidade<input class="in" name="unidade" placeholder="livros, R$, kg…"></label>
-  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form></details>` : `<form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
+  <label>Prazo<input class="in" name="prazo" type="date"></label><label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form></details>` : `<form class="form" id="fMeta"><label>Meta<input class="in" name="titulo" required placeholder="Ex.: Ler 12 livros"></label>
   <label>Área<select class="in" name="area">${['Carreira', 'Dinheiro', 'Saúde', 'Negócios', 'Viagens', 'Estudo', 'Pessoal'].map(a => `<option>${a}</option>`).join('')}</select></label>
   <label>Alvo<input class="in" name="alvo" type="number" min="1" step="any" value="1" required></label><label>Unidade<input class="in" name="unidade" placeholder="livros, R$, kg…"></label>
-  <label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form>`}
-  ${ms.length ? areas.map(a => `<h3>${E(a)}</h3>` + ms.filter(m => (m.data.area || 'Pessoal') === a).map(m => { const d = m.data, at = +d.atual || 0, al = +d.alvo || 1; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag">${INT(at)} de ${INT(al)} ${E(d.unidade || '')} · ${PCT(Math.min(1, at / al))}</span></div><div class="bar"><div style="width:${Math.min(100, at / al * 100)}%"></div></div>
-   <label class="cap" style="display:flex;gap:6px;align-items:center;margin-top:8px">Próximo passo <input class="in" style="flex:1;padding:6px 8px" data-prox="${E(m.id)}" value="${E(d.proximo || '')}"></label>
+  <label>Prazo<input class="in" name="prazo" type="date"></label><label>Próximo passo<input class="in" name="proximo"></label><button class="btn p">Adicionar meta</button></form>`}
+  ${ms.length ? areas.map(a => `<h3>${E(a)}</h3>` + ms.filter(m => (m.data.area || 'Pessoal') === a).map(m => { const d = m.data, at = +d.atual || 0, al = +d.alvo || 1; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${E(d.titulo)}</b><span class="tag"><span class="${ESTM[est(m)][1]}">${ESTM[est(m)][0]}${d.prazo && est(m) < 4 ? ' · até ' + DM(d.prazo) : ''}</span> · ${INT(at)} de ${INT(al)} ${E(d.unidade || '')} · ${PCT(Math.min(1, at / al))}</span></div><div class="bar"><div style="width:${Math.min(100, at / al * 100)}%"></div></div>
+   <label class="cap" style="display:flex;gap:6px;align-items:center;margin-top:8px">Próximo passo <input class="in" style="flex:1;padding:6px 8px" data-prox="${E(m.id)}" value="${E(d.proximo || '')}">${d.proximo ? `<button class="btn s" data-metarumo="${E(m.id)}" title="Criar este passo como tarefa no Rumo">→ Rumo</button>` : ''}</label>
    <div class="acts"><button class="btn s" data-meta="${E(m.id)}" data-d="-1">−1</button><button class="btn p s" data-meta="${E(m.id)}" data-d="1">+1</button><button class="btn s" data-meta="${E(m.id)}" data-d="fim">Concluir</button><button class="btn s" data-del="${E(m.id)}">Remover</button></div></div>`; }).join('')).join('') : vazio('Nenhuma meta ainda. Adicione a primeira acima.')}</div>`;
 }
 function secSaude() {
@@ -701,13 +704,17 @@ function secAprendizado() {
 }
 const STC = { interesse: 'De olho', inscrito: 'Inscrito', estudando: 'Estudando', prova: 'Prova feita', resultado: 'Resultado saiu' };
 function secConcursos() {
-  const h0 = hoje(), cs = itensPI('concurso').sort((a, b) => String(a.data.prova || a.data.inscricao || '9').localeCompare(String(b.data.prova || b.data.inscricao || '9')));
+  const h0 = hoje();
+  const prazoRel = c => { const d = c.data; if ((d.status || 'interesse') === 'interesse' && d.inscricao && d.inscricao >= h0) return d.inscricao; return d.prova && d.prova >= h0 ? d.prova : '9999-12-31'; };
+  const urg = c => { const d = c.data, st = d.status || 'interesse', atr = (d.assuntos || []).filter(a => a.etapa > 0 && a.prox && a.prox <= h0).length; const ins = st === 'interesse' && d.inscricao && d.inscricao >= h0 ? diasAte(d.inscricao) : null; const pv = d.prova && d.prova >= h0 && !['prova', 'resultado'].includes(st) ? diasAte(d.prova) : null; const r = []; if (atr) r.push(`${atr} revisão${atr > 1 ? 'ões' : ''} para hoje`); if (ins != null && ins <= 7) r.push(ins === 0 ? 'inscrição termina hoje' : `inscrição termina em ${ins} dia${ins > 1 ? 's' : ''}`); if (pv != null && pv <= 30) r.push(pv === 0 ? 'prova hoje' : `prova em ${pv} dias`); return r; };
+  const grupo = c => urg(c).length ? 0 : ['prova', 'resultado'].includes(c.data.status) ? 2 : 1;
+  const cs = itensPI('concurso').sort((a, b) => grupo(a) - grupo(b) || prazoRel(a).localeCompare(prazoRel(b)));
   const tl = agenda(h0, soma(h0, 90), t => /concurso|edital|inscri/i.test(t.t || ''));
   const prox = cs.filter(c => c.data.prova && c.data.prova >= h0).sort((a, b) => a.data.prova.localeCompare(b.data.prova))[0];
   return `${prox ? `<div class="card" style="background:linear-gradient(135deg,var(--acs),var(--card))"><div class="kl">Próxima prova</div><div class="kv">${diasAte(prox.data.prova) === 0 ? 'Hoje!' : `${diasAte(prox.data.prova)} dias`}</div><div class="ks">${E(prox.data.nome)} · ${DM(prox.data.prova)}</div></div>` : ''}
   <div class="card"><h2>Concursos</h2>
   ${cs.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form></details>` : `<form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form>`}
-  ${cs.map(c => { const d = c.data; const ins = d.inscricao && d.status === 'interesse' ? diasAte(d.inscricao) : null; return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-weight:500">${E(d.nome)}</b><span class="badge">${E(STC[d.status] || 'De olho')}</span></div><span class="im">${[d.cargo, d.banca, d.taxa ? BRL(d.taxa) : ''].filter(Boolean).map(E).join(' · ')}</span>
+  ${cs.map((c, ci) => { const d = c.data; const ins = d.inscricao && d.status === 'interesse' ? diasAte(d.inscricao) : null; const u = urg(c); return `${ci === 0 || grupo(cs[ci - 1]) !== grupo(c) ? `<h3>${['Atenção agora', 'Em preparação e radar', 'Provas feitas e resultados'][grupo(c)]}</h3>` : ''}<div class="item" style="display:block">${u.length ? `<div class="urg">${u.map(x => `<span>${E(x)}</span>`).join('')}</div>` : ''}<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-weight:500">${E(d.nome)}</b><span class="badge">${E(STC[d.status] || 'De olho')}</span></div><span class="im">${[d.cargo, d.banca, d.taxa ? BRL(d.taxa) : ''].filter(Boolean).map(E).join(' · ')}</span>
    <span class="im">${d.inscricao ? `Inscrição até ${DM(d.inscricao)}${ins != null ? ` <b class="${ins < 0 ? 'neg' : ins <= 7 ? 'velho' : ''}">(${ins < 0 ? 'encerrada' : ins === 0 ? 'último dia' : `faltam ${ins} dias`})</b>` : ''}` : ''}${d.prova ? ` · Prova ${DM(d.prova)}${d.prova >= h0 ? ` (em ${diasAte(d.prova)} dias)` : ''}` : ''}</span>
    ${/^https?:\/\//.test(d.link || '') ? `<a class="im" href="${E(d.link)}" target="_blank" rel="noopener">Edital ↗</a>` : ''}
    <div class="fases">${Object.keys(STC).map((k, i) => `<span class="${Object.keys(STC).indexOf(d.status || 'interesse') >= i ? 'on' : ''}"></span>`).join('')}</div><div class="fasesl">${Object.values(STC).map(v => `<span>${v}</span>`).join('')}</div>
@@ -833,12 +840,13 @@ document.addEventListener('click', async e => {
     if (d.mlx) { const v = prompt('Quantos ml?', '300'); if (!v) return; add = Math.round(+String(v).replace(',', '.')); if (!(add > 0)) return; }
     return fila(() => { const k = 'saude-' + hoje(), ant = snap(k), base = { ...(ant || {}) }; const atual = aguaMl(base); delete base.agua; return grava(k, 'saude', { ...base, agua_ml: Math.max(0, atual + add) }, ant); });
   }
-  if (d.meta) { const m = S.pi.get(d.meta); if (!m) return; const at = +m.data.atual || 0; const nv = d.d === 'fim' ? +m.data.alvo : Math.max(0, at + +d.d); return grava(m.id, 'meta', { ...m.data, atual: nv }, m.data); }
+  if (d.metarumo) { const m = S.pi.get(d.metarumo); if (!m || !m.data.proximo) return; const id = await novaTarefaRumo(m.data.proximo + ' #meta'); if (id) toast('Próximo passo criado no Rumo.'); return; }
+  if (d.meta) return fila(() => { const m = S.pi.get(d.meta); if (!m) return; const at = +m.data.atual || 0; const nv = d.d === 'fim' ? Math.max(at, +m.data.alvo) : Math.max(0, at + +d.d); return grava(m.id, 'meta', { ...m.data, atual: nv }, m.data); });
   if (d.del) return apaga(d.del);
   if (d.pag) { const l = S.pi.get(d.pag); const tot = +l.data.paginas || 0, pg = (+l.data.pagina || 0) + 10; return grava(l.id, 'livro', { ...l.data, pagina: tot ? Math.min(tot, pg) : pg }, l.data); }
   if (d.lst) { const l = S.pi.get(d.lst); return grava(l.id, 'livro', { ...l.data, status: d.st, ...(d.st === 'lido' ? { pagina: l.data.paginas || l.data.pagina, fim: hoje() } : { pagina: 0 }) }, l.data); }
   if (d.nota) { const l = S.pi.get(d.nota); return grava(l.id, 'livro', { ...l.data, nota: +d.n }, l.data); }
-  if (d.rev) { const c = S.pi.get(d.rev); const as = (c.data.assuntos || []).map(x => ({ ...x })), a = as[+d.i]; const INT_ = [1, 7, 30, 60, 120]; a.etapa = d.errei ? 1 : (a.etapa || 0) + 1; a.erros = (a.erros || 0) + (d.errei ? 1 : 0); a.prox = soma(hoje(), INT_[Math.min(a.etapa - 1, 4)]); if (navigator.vibrate) navigator.vibrate(10); return grava(c.id, 'concurso', { ...c.data, assuntos: as }, c.data); }
+  if (d.rev) return fila(async () => { const c = S.pi.get(d.rev); const as = (c.data.assuntos || []).map(x => ({ ...x })), a = as[+d.i]; const INT_ = [1, 7, 30, 60, 120]; a.etapa = d.errei ? 1 : (a.etapa || 0) + 1; a.erros = (a.erros || 0) + (d.errei ? 1 : 0); a.prox = soma(hoje(), INT_[Math.min(a.etapa - 1, 4)]); if (navigator.vibrate) navigator.vibrate(10); return grava(c.id, 'concurso', { ...c.data, assuntos: as }, c.data); });
   if (d.cap) { const dl = $('#captura'); $('#fCap').reset(); dl.showModal(); return; }
   if (d.checkin) { const dl = $('#checkin'), hj = snap('saude-' + hoje()) || {}, f = $('#fCheck'); f.sono.value = hj.sono ?? ''; f.peso.value = hj.peso ?? ''; f.treino.value = hj.treino ?? ''; f.estudo.value = (snap('estudo-' + hoje()) || {}).min || ''; dl.showModal(); return; }
   if (d.diario) { if (S.salvandoDiario) return; const tx = (($('#diario') || {}).value || '').trim(); if (!tx) return toast('Escreva algo antes de guardar.'); S.salvandoDiario = true; b.disabled = true;
@@ -918,7 +926,7 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'fCheck' || e.target.id === 'fCap') return;
   if (e.target.dataset.addass) { e.preventDefault(); const c = S.pi.get(e.target.dataset.addass), nome = e.target.ass.value.trim(); if (!nome || !c) return; return grava(c.id, 'concurso', { ...c.data, assuntos: [...(c.data.assuntos || []), { nome, etapa: 0, prox: '' }] }, c.data); }
   e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), num = x => x === '' || x == null ? null : +x;
-  if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim() }, null);
+  if (f.id === 'fMeta') return grava('meta-' + uid(), 'meta', { titulo: v.titulo.trim(), area: v.area, alvo: num(v.alvo) || 1, atual: 0, unidade: (v.unidade || '').trim(), proximo: (v.proximo || '').trim(), prazo: v.prazo || '' }, null);
   if (f.id === 'fLivro') return grava('livro-' + uid(), 'livro', { titulo: v.titulo.trim(), autor: (v.autor || '').trim(), status: v.status, paginas: num(v.paginas), pagina: 0, nota: null }, null);
   if (f.id === 'fCurso') return grava('curso-' + uid(), 'curso', { titulo: v.titulo.trim(), onde: (v.onde || '').trim(), tema: v.tema, prog: 0, ini: hoje() }, null);
   if (f.id === 'fConc') return grava('concurso-' + uid(), 'concurso', { nome: v.nome.trim(), cargo: (v.cargo || '').trim(), banca: (v.banca || '').trim(), inscricao: v.inscricao || '', prova: v.prova || '', taxa: num(v.taxa), link: (v.link || '').trim(), status: 'interesse' }, null);
