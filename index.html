@@ -191,6 +191,10 @@ a.btn.ico{display:inline-flex;align-items:center;justify-content:center;width:40
 .cmp thead th{vertical-align:bottom}
 .col-a{flex:0 0 64px;display:flex;justify-content:flex-end}.col-a .btn{min-height:34px;padding:6px 10px}
 .item .btn.s[data-adia]{min-height:30px;padding:4px 10px}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.k3 .kv{font-size:18px}
+@media (min-width:1000px){.sec.s-loja,.sec.s-dinheiro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sec.s-loja>.kpis,.sec.s-dinheiro>.card:first-child,.sec.s-loja>.card:has(.cascata-full){grid-column:1/-1}}
+.voltar{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--ac-tx,var(--ac));font:inherit;font-size:14px;padding:4px 0;cursor:pointer}
+@media (max-width:640px){.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.kpis.k3>.kpi:last-child{grid-column:auto}.kpis.k3 .kpi{padding:12px}.kpis.k3 .kv{font-size:17px}}
 </style>
 </head>
 <body>
@@ -514,8 +518,8 @@ function secInicio() {
   const lucro = loja && loja.resumo ? loja.resumo.lucro_mes : null, fat = loja && loja.resumo ? loja.resumo.faturamento_mes : null;
   const metas = itensPI('meta'), prog = metas.length ? metas.reduce((s, m) => s + Math.min(1, (+m.data.atual || 0) / (+m.data.alvo || 1)), 0) / metas.length : null;
   const livro = itensPI('livro').map(x => x.data).find(l => l.status === 'lendo');
-  const acoes = proximasAcoes(), totalHab = hab.length, focoFeitos = fs.size;
-  const score = Math.round(((feitosHab + Math.min(focoFeitos, 3)) / Math.max(1, totalHab + Math.min(acoes.length, 3))) * 100);
+  const acoes = proximasAcoes(), totalHab = hab.length, tFeitas = feitasEm(h0).length, tAbertas = agenda(h0, h0).filter(t => t.fonte !== 'sc' && !t.prev).length;
+  const score = Math.round(((feitosHab + tFeitas) / Math.max(1, totalHab + tFeitas + tAbertas)) * 100);
   const chips = [
     ag.length ? [`${ag.length} ${ag.length === 1 ? 'compromisso' : 'compromissos'}`, 'ok', 'hoje'] : ['agenda livre', 'ok', 'hoje'],
     atras.length ? [`${atras.length} ${atras.length === 1 ? 'conta atrasada' : 'contas atrasadas'}`, 'bad', 'dinheiro'] : null,
@@ -527,7 +531,7 @@ function secInicio() {
   const agora = new Date().toTimeString().slice(0, 5), proxF = ag.filter(t => t.h && t.h >= agora).sort((a, b) => a.h.localeCompare(b.h))[0], proxC = proxF || ag.find(t => !t.h) || ag[0];
   const saldoV = fin.temDados ? fin.saldo : (pl && pl.mes ? +pl.mes.saldo : null);
   const B = {
-   cockpit: () => `<div class="card cockpit"><div class="ring big" style="--p:${score}" role="img" aria-label="Dia ${score}% em dia"><span><b>${score}%</b><small>${feitosHab}/${totalHab} hábitos</small><small>${Math.min(focoFeitos, 3)}/${Math.min(acoes.length, 3)} ações</small></span></div>
+   cockpit: () => `<div class="card cockpit"><div class="ring big" style="--p:${score}" role="img" aria-label="Dia ${score}% em dia"><span><b>${score}%</b><small>${feitosHab}/${totalHab} hábitos</small><small>${tFeitas}/${tFeitas + tAbertas} tarefas</small></span></div>
    <div class="ck-dir"><button class="ck-top" data-sec="hoje"><span class="kl">${proxF || !proxC ? 'Próximo' : 'Pendente hoje'}</span><span class="ck-t">${proxC ? `${proxC.h ? `<b>${proxC.h}</b> · ` : ''}${E(proxC.t)}` : 'Agenda livre hoje'}</span></button>
    <div class="ck-bot"><button data-sec="dinheiro"><span class="kl">Saldo do mês</span><span class="ck-v ${saldoV < 0 ? 'neg' : ''}">${saldoV == null ? '—' : BRL(saldoV)}</span></button><button data-sec="loja"><span class="kl">Lucro loja</span><span class="ck-v">${lucro == null ? '—' : BRL(lucro)}</span></button></div></div>
    <div class="ck-msg cap">${score >= 80 ? 'Ótimo ritmo. Falta pouco.' : score >= 40 ? 'Bom começo. Siga as próximas ações.' : 'Comece pela primeira das próximas ações.'} · Loja ${selo('snap-loja')} · Planner ${selo('snap-planner')}</div></div>`,
@@ -683,7 +687,7 @@ function secAprendizado() {
   const semana = regs.filter(r => r.dia > soma(h0, -7)).reduce((s, r) => s + r.min, 0), hojeMin = (regs.find(r => r.dia === h0) || {}).min || 0;
   const tl = agenda(h0, soma(h0, 30), t => /estudo|curso|puc|aula/i.test(nomeLista(t.l)) || /curso|aula|estudar|estudo/i.test(t.t || ''));
   const dias = [...Array(14)].map((_, i) => soma(h0, i - 13)), mx = Math.max(30, ...dias.map(d => (regs.find(r => r.dia === d) || {}).min || 0));
-  return `<div class="kpis">${kpi('Estudo hoje', `${INT(hojeMin)} min`, '', 'aprendizado')}${kpi('Últimos 7 dias', `${(semana / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`, `${regs.filter(r => r.dia > soma(h0, -7) && r.min > 0).length} dias com estudo`, 'aprendizado')}${kpi('Cursos em andamento', INT(cursos.filter(c => (c.data.prog || 0) < 100).length), `${cursos.filter(c => (c.data.prog || 0) >= 100).length} concluídos`, 'aprendizado')}</div>
+  return `<div class="kpis k3">${kpi('Estudo hoje', `${INT(hojeMin)} min`, '', 'aprendizado')}${kpi('Últimos 7 dias', `${(semana / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`, `${regs.filter(r => r.dia > soma(h0, -7) && r.min > 0).length} dias com estudo`, 'aprendizado')}${kpi('Cursos em andamento', INT(cursos.filter(c => (c.data.prog || 0) < 100).length), `${cursos.filter(c => (c.data.prog || 0) >= 100).length} concluídos`, 'aprendizado')}</div>
   <div class="card pomo-c"><div><h2>Sessão de estudo</h2><div class="cap">${S.pomo ? 'Em andamento. Ao terminar, entra no estudo de hoje.' : 'Cronômetro que soma no estudo de hoje.'}</div></div><div class="kv" id="pomo">${S.pomo ? fmtPomo() : '25:00'}</div><div class="acts">${S.pomo ? '<button class="btn s" data-pomo="parar">Parar e registrar</button>' : '<button class="btn p" data-pomo="25">▶ 25 min</button><button class="btn s" data-pomo="50">50 min</button>'}</div></div>
   <div class="card"><h2>Registrar estudo de hoje</h2><div class="acts">${[15, 30, 60].map(m => `<button class="btn ${m === 30 ? 'p' : ''} s" data-est="${m}">+${m} min</button>`).join('')}<button class="btn s" data-est="-15">−15</button></div>
   ${!dias.some(d => (regs.find(r => r.dia === d) || {}).min) ? '<p class="cap" style="margin-top:12px">Sem estudo registrado nos últimos 14 dias. Use os botões acima ou a sessão de estudo e o gráfico aparece aqui.</p>' : ''}  <div style="display:flex;gap:4px;align-items:flex-end;height:70px;margin-top:14px" role="img" aria-label="Minutos de estudo nos últimos 14 dias">${dias.map(d => { const m = (regs.find(r => r.dia === d) || {}).min || 0; return `<div title="${DM(d)}: ${m} min" style="flex:1;height:${Math.max(3, m / mx * 100)}%;background:${m ? 'var(--ac)' : 'var(--bg2)'};border-radius:4px 4px 2px 2px"></div>`; }).join('')}</div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>hoje</span></div></div>
@@ -696,7 +700,7 @@ const STC = { interesse: 'De olho', inscrito: 'Inscrito', estudando: 'Estudando'
 function secConcursos() {
   const h0 = hoje(), cs = itensPI('concurso').sort((a, b) => String(a.data.prova || a.data.inscricao || '9').localeCompare(String(b.data.prova || b.data.inscricao || '9')));
   const tl = agenda(h0, soma(h0, 90), t => /concurso|edital|inscri/i.test(t.t || ''));
-  const prox = cs.find(c => c.data.prova && c.data.prova >= h0);
+  const prox = cs.filter(c => c.data.prova && c.data.prova >= h0).sort((a, b) => a.data.prova.localeCompare(b.data.prova))[0];
   return `${prox ? `<div class="card" style="background:linear-gradient(135deg,var(--acs),var(--card))"><div class="kl">Próxima prova</div><div class="kv">${diasAte(prox.data.prova) === 0 ? 'Hoje!' : `${diasAte(prox.data.prova)} dias`}</div><div class="ks">${E(prox.data.nome)} · ${DM(prox.data.prova)}</div></div>` : ''}
   <div class="card"><h2>Concursos</h2>
   ${cs.length ? `<details class="add"><summary class="btn s" style="display:inline-flex;list-style:none">+ Adicionar</summary><form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form></details>` : `<form class="form" id="fConc"><label>Concurso<input class="in" name="nome" required placeholder="Ex.: Prefeitura de Lagoa Santa"></label><label>Cargo<input class="in" name="cargo" placeholder="Engenheiro civil"></label><label>Banca<input class="in" name="banca"></label><label>Inscrição até<input class="in" type="date" name="inscricao"></label><label>Prova<input class="in" type="date" name="prova"></label><label>Taxa (R$)<input class="in" type="number" step="0.01" name="taxa"></label><label>Link do edital<input class="in" type="url" name="link" placeholder="https://"></label><button class="btn p">Adicionar</button></form>`}
@@ -769,7 +773,8 @@ function secPersonalizar() {
   const p = prefs();
   const opts = SECS.filter(([s]) => !['inicio', 'personalizar', 'mais'].includes(s));
   const bar = barra().slice(1);
-  return `${cardCel()}<div class="card"><h2>Perfis prontos</h2><div class="cap">Um toque liga as seções certas e monta a barra de baixo. Dá para ajustar depois.</div><div class="acts">${Object.entries(PERFIS).map(([k, [n]]) => `<button class="btn s" data-perfil="${k}">${E(n)}</button>`).join('')}</div></div>
+  return `<div class="card"><h2>Perfis prontos</h2><div class="cap">Um toque liga as seções certas e monta a barra de baixo. Dá para ajustar depois.</div><div class="acts">${Object.entries(PERFIS).map(([k, [n]]) => `<button class="btn s" data-perfil="${k}">${E(n)}</button>`).join('')}</div></div>
+  ${cardCel()}
   <div class="card"><h2>Escolha o seu painel</h2><div class="cap">Desligue o que não usa. Fica salvo na sua conta, em qualquer aparelho.</div>
   <form id="fPrefs" style="margin-top:8px">${SECS.filter(([s]) => s !== 'inicio' && s !== 'personalizar').map(([s, ic, n]) => `<label class="item"><span class="it">${ic} ${E(n)}</span><input type="checkbox" class="chk" name="${s}" ${p[s] !== false ? 'checked' : ''}></label>`).join('')}
   <div class="cap" style="margin-top:12px">Barra de baixo (além do Início)</div><div class="form" style="grid-template-columns:repeat(3,1fr)">${[0, 1, 2].map(i => `<select class="in" name="barra${i}" aria-label="Atalho ${i + 2} da barra">${opts.map(([s, ic, n]) => `<option value="${s}" ${bar[i] === s ? 'selected' : ''}>${ic} ${E(n)}</option>`).join('')}</select>`).join('')}</div>
@@ -797,8 +802,8 @@ function desenha() {
   const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const tit = (SECS.find(x => x[0] === S.sec) || [, , 'Mais'])[2];
   const ativo = el => el && el.id ? el.id : null, foco = ativo(document.activeElement), pos = foco && document.activeElement.selectionStart;
-  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em && S.sec !== 'inicio' ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div><h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s so-desk" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
-  <div class="sec">${corpo}</div></div>
+  app.innerHTML = `<div class="wrap"><header><div><div class="cap">${saud}, Paulo · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}${em && S.sec !== 'inicio' ? `<span class="so-desk"> · </span><span class="so-desk ${velho ? 'velho' : ''}">loja e Planner de ${em.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${velho ? ' (desatualizado)' : ''}</span>` : ''}</div>${!PRINCIPAIS.includes(S.sec) && S.sec !== 'mais' ? '<button class="voltar" data-sec="mais" aria-label="Voltar para Mais">‹ Mais</button>' : ''}<h1>${S.sec === 'inicio' ? 'Painel da vida' : E(tit)}</h1></div><div class="acts" style="margin:0;flex-wrap:nowrap"><button class="btn s so-desk" data-cap="1" aria-label="Registro rápido">＋</button><button class="btn s" id="bAtualiza" aria-label="Atualizar dados">↻</button></div></header>
+  <div class="sec s-${S.sec}">${corpo}</div></div>
   <button class="fab" data-cap="1" aria-label="Registro rápido">＋</button><nav class="tabs" aria-label="Seções">${PRINCIPAIS.filter(secLigada).map(s => { const x = SECS.find(y => y[0] === s); return `<button class="tab" data-sec="${s}" aria-selected="${S.sec === s}" ${S.sec === s ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${icone(s)}</span>${E(x[2])}</button>`; }).join('')}<button class="tab" data-sec="mais" aria-selected="${!PRINCIPAIS.includes(S.sec)}" ${!PRINCIPAIS.includes(S.sec) ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${IC.mais}</span>Mais</button></nav>`;
   if (foco) { const el = document.getElementById(foco); if (el) { S.refoco = true; el.focus(); S.refoco = false; if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (_) {} } }
 }
