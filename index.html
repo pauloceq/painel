@@ -188,6 +188,9 @@ a.btn.ico{display:inline-flex;align-items:center;justify-content:center;width:40
 .item.lnk{color:inherit;text-decoration:none}.item.lnk:hover b{text-decoration:underline}
 @media (max-width:640px){.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}}
 .item>.chk,.item>a.btn.ico{margin-left:auto}.item a.btn.ico{width:34px;height:34px;border-radius:9px}
+.cmp thead th{vertical-align:bottom}
+.col-a{flex:0 0 64px;display:flex;justify-content:flex-end}.col-a .btn{min-height:34px;padding:6px 10px}
+.item .btn.s[data-adia]{min-height:30px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -358,16 +361,25 @@ function habSeq(h) {
   for (let k = 0; k < 800; k++) { if (habDevido(h, d)) { if (log.has(d)) n++; else break; } d = soma(d, -1); }
   return n;
 }
+async function mudaRumo(id, k, fn) {
+  for (let tent = 0; tent < 3; tent++) {
+    const { data: r, error } = await sb.from('rumo_itens').select('data,updated_at').eq('id', id).eq('k', k).single();
+    if (error || !r) return { error: error || new Error('não encontrado') };
+    const ant = r.data, nv = fn({ ...ant });
+    if (!nv) return { error: new Error('sem mudança') };
+    const q = await sb.from('rumo_itens').update({ data: nv }).eq('id', id).eq('k', k).eq('updated_at', r.updated_at).select('id');
+    if (q.error) return { error: q.error };
+    if (q.data && q.data.length) { const row = S.rumo.find(x => x.id === id && x.k === k); if (row) row.data = nv; return { ant, nv }; }
+  }
+  return { error: new Error('O Rumo mudou ao mesmo tempo. Tente de novo.') };
+}
+const desfazRumo = (id, k, ant) => async () => { const r = await mudaRumo(id, k, () => ant); if (r.error) toast('Não deu para desfazer. Confira no Rumo.'); desenha(); };
 async function marcaHabito(h) {
-  const row = S.rumo.find(x => x.id === h._id); if (!row) return;
-  const log = new Set(row.data.log || []), d = hoje(), ant = { ...row.data };
-  if (log.has(d)) log.delete(d); else log.add(d);
-  const data = { ...row.data, log: [...log].sort().slice(-800) };
-  const { error } = await sb.from('rumo_itens').update({ data }).eq('id', h._id).eq('k', 'habito');
-  if (error) { toast('Não foi possível marcar no Rumo.'); return; }
-  row.data = data;
-  desfazer = async () => { await sb.from('rumo_itens').update({ data: ant }).eq('id', h._id).eq('k', 'habito'); row.data = ant; desenha(); };
-  toast(log.has(d) ? 'Hábito marcado no Rumo.' : 'Hábito desmarcado.', true); desenha();
+  const d = hoje(); let marcou = false;
+  const r = await mudaRumo(h._id, 'habito', x => { const log = new Set(x.log || []); if (log.has(d)) log.delete(d); else { log.add(d); marcou = true; } return { ...x, log: [...log].sort().slice(-800) }; });
+  if (r.error) { toast('Não foi possível marcar no Rumo.'); return; }
+  desfazer = desfazRumo(h._id, 'habito', r.ant);
+  toast(marcou ? 'Hábito marcado no Rumo.' : 'Hábito desmarcado.', true); desenha();
 }
 
 /* ===================== Finanças (app) ===================== */
@@ -419,15 +431,12 @@ function proximasAcoes() {
   return A.sort((a, b) => a.p - b.p || String(a.h || '').localeCompare(String(b.h || '')));
 }
 async function concluiTarefa(id) {
-  const row = S.rumo.find(x => x.id === id && x.k === 'tarefa'); if (!row) return;
-  const t = row.data, ant = { ...t }, h0 = hoje(); let nv;
-  if (t.rep && t.d) { let n = proxD(t.d, t.rep); while (n <= h0 && t.d < h0) n = proxD(n, t.rep); nv = { ...t, d: n, feitos: [...(t.feitos || []), h0].slice(-400), sub: (t.sub || []).map(s => ({ ...s, f: false })) }; }
-  else nv = { ...t, st: 1, fe: h0 };
-  const { error } = await sb.from('rumo_itens').update({ data: nv }).eq('id', id).eq('k', 'tarefa');
-  if (error) { toast('Não foi possível concluir no Rumo.'); return; }
-  row.data = nv; if (navigator.vibrate) navigator.vibrate(12);
-  desfazer = async () => { await sb.from('rumo_itens').update({ data: ant }).eq('id', id).eq('k', 'tarefa'); row.data = ant; desenha(); };
-  toast(t.rep ? `Feita. Próxima: ${DM(nv.d)}.` : 'Concluída no Rumo.', true); desenha();
+  const h0 = hoje(); let rep = false;
+  const r = await mudaRumo(id, 'tarefa', t => { if (t.st) return null; if (t.rep && t.d) { rep = true; let n = proxD(t.d, t.rep); while (n <= h0 && t.d < h0) n = proxD(n, t.rep); return { ...t, d: n, feitos: [...(t.feitos || []), h0].slice(-400), sub: (t.sub || []).map(s => ({ ...s, f: false })) }; } return { ...t, st: 1, fe: h0 }; });
+  if (r.error) { toast(/sem mudança/.test(r.error.message) ? 'Essa tarefa já estava concluída no Rumo.' : 'Não foi possível concluir no Rumo.'); carrega().then(desenha); return; }
+  if (navigator.vibrate) navigator.vibrate(12);
+  desfazer = desfazRumo(id, 'tarefa', r.ant);
+  toast(rep ? `Feita. Próxima: ${DM(r.nv.d)}.` : 'Concluída no Rumo.', true); desenha();
 }
 
 /* ===================== fechamento do dia e semana ===================== */
@@ -435,8 +444,8 @@ function feitasEm(d) { return tarefasR().filter(t => (t.st === 1 && t.fe === d) 
 function fechamento() {
   const h0 = hoje(), am = soma(h0, 1), feitas = feitasEm(h0), hp = habitosR().filter(h => habDevido(h, h0) && !(h.log || []).includes(h0)), amanha = agenda(am, am), dia = snap('diario-' + h0) || {};
   return `<div class="card noite"><h2>🌙 Fechamento do dia</h2><div class="cap">${feitas.length} tarefa${feitas.length === 1 ? '' : 's'} concluída${feitas.length === 1 ? '' : 's'} hoje${feitas.length ? ': ' + feitas.slice(0, 4).map(t => E(t.t)).join(', ') : ''}.</div>
-  ${hp.length ? `<h3>Quais atividades diárias você fez?</h3>${hp.map(x => `<label class="item"><span class="it"><b>${E((x.emoji || '') + ' ' + x.nome)}</b></span><input type="checkbox" class="chk" data-hab="${E(x._id)}" aria-label="Fiz hoje: ${E(x.nome)}"></label>`).join('')}` : '<p class="cap pos">Todos os hábitos de hoje feitos. 👏</p>'}
   ${(() => { const pend = agenda(h0, h0).filter(t => t.fonte !== 'sc' && !t.prev && t._id); return pend.length ? `<h3>Ainda abertas hoje</h3>${pend.slice(0, 8).map(t => `<div class="item"><span class="it"><b>${E(t.t)}</b><span class="im">${t.h ? t.h + ' · ' : ''}${E(nomeLista(t.l))}${t.atrasada ? ' · atrasada' : ''}</span></span>${t.rep ? '' : `<button class="btn s" data-adia="${E(t._id)}" aria-label="Passar para amanhã: ${E(t.t)}">Amanhã</button>`}<input type="checkbox" class="chk" data-conc="${E(t._id)}" aria-label="Concluir no Rumo: ${E(t.t)}"></div>`).join('')}` : ''; })()}
+  ${hp.length ? `<h3>Quais atividades diárias você fez?</h3>${hp.map(x => `<label class="item"><span class="it"><b>${E((x.emoji || '') + ' ' + x.nome)}</b></span><input type="checkbox" class="chk" data-hab="${E(x._id)}" aria-label="Fiz hoje: ${E(x.nome)}"></label>`).join('')}` : '<p class="cap pos">Todos os hábitos de hoje feitos. 👏</p>'}
   <h3>Amanhã</h3>${amanha.length ? amanha.slice(0, 5).map(t => `<div class="item"><span class="hr">${E(t.h || '—')}</span><span class="it"><b>${E(t.t)}</b></span></div>`).join('') : '<p class="cap">Nada marcado.</p>'}
   <h3>Uma linha sobre hoje</h3>${(() => { const n = (S.sc || []).filter(r => r.data && r.data.tipo === 'Diário' && r.data.data === h0).length; return n ? `<p class="cap">✓ ${n} anotação${n > 1 ? 'ões' : ''} no diário de hoje.</p>` : ''; })()}<textarea class="in" id="diario" rows="2" placeholder="O que foi bom? O que ficou?">${E(dia.texto || '')}</textarea><div class="acts"><button class="btn p s" data-diario="1">Guardar no diário</button><a class="btn s" href="https://pauloceq.github.io/rumo/#fechar" target="_blank" rel="noopener">Fechar o dia no Rumo ↗</a></div></div>`;
 }
@@ -557,7 +566,7 @@ function secDinheiro() {
    ${!pl ? '<div class="cap">Meu Planner: aguardando o Duet.</div>' : ''}${!fin.temDados ? `<div class="cap">Finanças: ${S.erro.fin ? 'sem acesso às tabelas' : 'sem lançamentos no mês'}.</div>` : ''}</div>
   <div class="card"><h2>Próximos 15 dias</h2><div class="cap">Entradas e saídas pendentes por dia (Meu Planner + Finanças). A linha mostra o acumulado.</div>${fluxo15()}</div>
   <div class="card"><h2>Contas a pagar (próximos 15 dias e atrasadas)</h2><div class="cap">Juntando o Meu Planner (resumo do Duet) e o app Finanças (ao vivo). <a href="https://pauloceq.github.io/financas/" target="_blank" rel="noopener">Finanças ↗</a> · <a href="https://web.meuplannerfinanceiro.com.br" target="_blank" rel="noopener">Meu Planner ↗</a></div>
-  ${contas.map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : diasAte(c.data) <= 2 ? 'velho' : ''}">${DM(c.data)} · ${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag" style="font-weight:600;color:var(--tx)">${BRL(c.valor)}</span>${c.i ? `<button class="btn s" data-paga="${E(c.i)}" aria-label="Marcar como paga no Finanças: ${E(c.descricao)}">Paga</button>` : ''}</div>`).join('') || vazio('Nenhuma conta pendente.')}
+  ${contas.map(c => `<div class="item"><span class="it"><b>${E(c.descricao)}</b><span class="im ${diasAte(c.data) < 0 ? 'neg' : diasAte(c.data) <= 2 ? 'velho' : ''}">${DM(c.data)} · ${E(relativo(c.data))} · ${E(c.fonte)}</span></span><span class="tag" style="font-weight:600;color:var(--tx)">${BRL(c.valor)}</span><span class="col-a">${c.i ? `<button class="btn s" data-paga="${E(c.i)}" aria-label="Marcar como paga no Finanças: ${E(c.descricao)}">Paga</button>` : `<a class="btn s" href="https://web.meuplannerfinanceiro.com.br" target="_blank" rel="noopener" aria-label="Abrir no Meu Planner: ${E(c.descricao)}">↗</a>`}</span></div>`).join('') || vazio('Nenhuma conta pendente.')}
   ${contas.length ? `<div class="item"><span class="it"><b>Total</b></span><span class="tag" style="font-weight:700;color:var(--tx)">${BRL(contas.reduce((s, c) => s + c.valor, 0))}</span></div>` : ''}</div>
   ${pl && (pl.pendentes || []).some(x => x.tipo === 'Receita') ? `<div class="card"><h2>A receber · Meu Planner</h2>${pl.pendentes.filter(x => x.tipo === 'Receita').map(x => `<div class="item"><span class="it"><b>${E(x.descricao)}</b><span class="im">${DM(x.data)} · ${E(x.categoria || '')}</span></span><span class="tag pos">${BRL(x.valor)}</span></div>`).join('')}</div>` : ''}`;
 }
@@ -573,7 +582,7 @@ function fluxo15() {
   const W = 600, H = 170, bw = W / 15, Y0 = H / 2;
   const bars = dias.map((d, i) => `<rect x="${i * bw + 4}" y="${Y0 - (ent[d] || 0) / mx * (Y0 - 14)}" width="${bw - 8}" height="${(ent[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--ac)" opacity=".75"><title>${DM(d)} entra ${BRL(ent[d] || 0)}</title></rect><rect x="${i * bw + 4}" y="${Y0}" width="${bw - 8}" height="${(sai[d] || 0) / mx * (Y0 - 14)}" rx="3" fill="var(--bad)" opacity=".7"><title>${DM(d)} sai ${BRL(sai[d] || 0)}</title></rect>`).join('');
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)} ${(Y0 - v / mA * (Y0 - 14)).toFixed(1)}`).join('');
-  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="170" style="display:block" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="cap" style="position:absolute;left:0;top:calc(50% - 18px)">R$ 0</span></div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>${DM(dias[7])}</span><span>${DM(dias[14])}</span></div><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><span style="color:var(--ac)">■</span> entra</span><span><span style="color:var(--bad)">■</span> sai</span><span>— acumulado: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></span></div>`;
+  return `<div style="position:relative"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="170" style="display:block" role="img" aria-label="Fluxo dos próximos 15 dias">${bars}<line x1="0" x2="${W}" y1="${Y0}" y2="${Y0}" stroke="var(--ln)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--tx)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="cap" style="position:absolute;left:0;top:calc(50% - 18px)">R$ 0</span></div><div class="cap" style="display:flex;justify-content:space-between"><span>${DM(dias[0])}</span><span>${DM(dias[7])}</span><span>${DM(dias[14])}</span></div><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><span style="color:var(--ac)">■</span> entra</span><span><span style="color:var(--bad)">■</span> sai</span><span>— acumulado: <b class="${acc < 0 ? 'neg' : 'pos'}">${BRL(acc)}</b></span>${Math.min(...pts) < 0 ? `<span>ponto mais baixo: <b class="neg">${BRL(Math.min(...pts))}</b> em ${DM(dias[pts.indexOf(Math.min(...pts))])}</span>` : ''}</div>`;
 }
 function secLoja() {
   const l = snap('snap-loja');
@@ -737,21 +746,23 @@ function interpreta(txt) {
 }
 const PEND_K = 'painel-pend';
 const pendentes = () => { try { return JSON.parse(localStorage.getItem(PEND_K) || '[]'); } catch (_) { return []; } };
-const guardaPend = l => { try { localStorage.setItem(PEND_K, JSON.stringify(l)); } catch (_) {} };
-async function enviaPend() { const l = pendentes(); if (!l.length || !navigator.onLine) return; const resto = []; for (const op of l) { const r = op.tab === 'rumo_itens' ? await sb.from('rumo_itens').insert(op.row) : await sb.from('sc_registros').upsert(op.row); if (r.error && !/duplicate/i.test(r.error.message || '')) resto.push(op); } guardaPend(resto); if (l.length > resto.length) { toast(`${l.length - resto.length} registro(s) guardado(s) offline foram enviados.`); carrega().then(desenha); } }
+const guardaPend = l => { try { localStorage.setItem(PEND_K, JSON.stringify(l)); return true; } catch (_) { return false; } };
+const addPend = op => guardaPend([...pendentes(), op]);
+let enviando = false;
+async function enviaPend() { if (enviando) return; const l = pendentes(); if (!l.length || !navigator.onLine) return; enviando = true; const foram = new Set(); for (const op of l) { const r = op.tab === 'rumo_itens' ? await sb.from('rumo_itens').upsert(op.row) : await sb.from('sc_registros').upsert(op.row); if (!r.error) foram.add(op.row.id); } guardaPend(pendentes().filter(op => !foram.has(op.row.id))); enviando = false; const resto = l.filter(op => !foram.has(op.row.id)); if (l.length > resto.length) { toast(`${l.length - resto.length} registro(s) guardado(s) offline foram enviados.`); carrega().then(desenha); } }
 addEventListener('online', enviaPend);
 async function novaTarefaRumo(txt) {
   const x = interpreta(txt), id = 'pn' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const data = { t: x.t, n: '', l: x.l, d: x.d, h: x.h, rep: '', pri: x.pri, tags: x.tags, sub: [], st: 0, cr: new Date().toISOString(), lemb: x.h ? '15' : '' };
   const { error } = await sb.from('rumo_itens').insert({ id, k: 'tarefa', data, apagado: false });
-  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { guardaPend([...pendentes(), { tab: 'rumo_itens', row: { id, k: 'tarefa', data, apagado: false } }]); toast('Sem internet: a tarefa fica guardada e vai para o Rumo quando a conexão voltar.'); return id; } toast('Não foi possível criar no Rumo. Tente de novo.'); return null; }
+  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { if (!addPend({ tab: 'rumo_itens', row: { id, k: 'tarefa', data, apagado: false } })) { toast('Sem internet e sem espaço para guardar no aparelho. Copie o texto e tente depois.'); return null; } toast('Sem internet: a tarefa fica guardada e vai para o Rumo quando a conexão voltar.'); return id; } toast('Não foi possível criar no Rumo. Tente de novo.'); return null; }
   S.rumo.push({ id, k: 'tarefa', data }); desenha(); if (x.listaPedida && !x.l) setTimeout(() => toast(`Lista "${x.listaPedida}" não encontrada: a tarefa ficou na Caixa de entrada do Rumo.`), 1600); return id;
 }
 async function novaNotaSC(txt, tipo) {
   const linhas = txt.trim().split('\n'), id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), agora = new Date().toISOString();
   const data = { data: hoje(), hora: '', tipo, titulo: linhas[0].slice(0, 120), texto: linhas.slice(1).join('\n') || (linhas[0].length > 120 ? linhas[0] : ''), area: '', servico: '', empresa: '', pessoas: [], tags: [], status: '', prazo: '', link: '', origem: 'painel', criadoEm: agora, atualizadoEm: agora };
   const { error } = await sb.from('sc_registros').upsert({ id, data });
-  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { guardaPend([...pendentes(), { tab: 'sc_registros', row: { id, data } }]); toast('Sem internet: a nota fica guardada e vai para o Segundo cérebro quando a conexão voltar.'); return true; } toast('Não foi possível salvar no Segundo cérebro.'); return false; }
+  if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message || '')) { if (!addPend({ tab: 'sc_registros', row: { id, data } })) { toast('Sem internet e sem espaço para guardar no aparelho. Copie o texto e tente depois.'); return false; } toast('Sem internet: a nota fica guardada e vai para o Segundo cérebro quando a conexão voltar.'); return true; } toast('Não foi possível salvar no Segundo cérebro.'); return false; }
   (S.sc = S.sc || []).push({ id, data }); desenha(); return true;
 }
 function secPersonalizar() {
@@ -834,8 +845,8 @@ document.addEventListener('click', async e => {
   if (d.cur) { const c = S.pi.get(d.cur); const pr = d.d === 'fim' ? 100 : Math.max(0, Math.min(100, (+c.data.prog || 0) + +d.d)); return grava(c.id, 'curso', { ...c.data, prog: pr, ...(pr >= 100 ? { fim: hoje() } : {}) }, c.data); }
   if (d.bcel) { if (d.bcel === '__reset') return salvaCel(null); const on = ordemCel().slice(); const i = on.indexOf(d.bcel); if (i >= 0) on.splice(i, 1); else on.push(d.bcel); return salvaCel(on); }
   if (d.bmove) { const on = ordemCel().slice(), i = on.indexOf(d.bmove), j = i + +d.d; if (i < 0 || j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; return salvaCel(on); }
-  if (d.adia) { const row = S.rumo.find(x => x.id === d.adia && x.k === 'tarefa'); if (!row) return; const ant = { ...row.data }, nv = { ...row.data, d: soma(hoje(), 1) }; b.disabled = true; const { error } = await sb.from('rumo_itens').update({ data: nv }).eq('id', row.id).eq('k', 'tarefa'); b.disabled = false; if (error) return toast('Não foi possível mudar no Rumo.'); row.data = nv; desfazer = async () => { const { error: e2 } = await sb.from('rumo_itens').update({ data: ant }).eq('id', row.id).eq('k', 'tarefa'); if (!e2) { row.data = ant; desenha(); } }; toast('Passada para amanhã no Rumo.', true); return desenha(); }
-  if (d.paga) { const tx = S.finTx.find(t => String(t.i) === d.paga); if (!tx) return toast('Lançamento não encontrado. Atualize o painel.'); b.disabled = true; const { error } = await sb.from('fin_tx').update({ st: 1 }).eq('i', tx.i).eq('st', 2); b.disabled = false; if (error) return toast('Não foi possível marcar no Finanças.'); tx.st = 1; desfazer = async () => { const { error: e2 } = await sb.from('fin_tx').update({ st: 2 }).eq('i', tx.i); if (e2) return toast('Não deu para desfazer. Confira no Finanças.'); tx.st = 2; desenha(); }; toast('Marcada como paga no Finanças.', true); return desenha(); }
+  if (d.adia) { b.disabled = true; const r = await mudaRumo(d.adia, 'tarefa', t => t.st ? null : { ...t, d: soma(hoje(), 1) }); b.disabled = false; if (r.error) return toast('Não foi possível mudar no Rumo.'); desfazer = desfazRumo(d.adia, 'tarefa', r.ant); toast('Passada para amanhã no Rumo.', true); return desenha(); }
+  if (d.paga) { const tx = S.finTx.find(t => String(t.i) === d.paga); if (!tx) return toast('Lançamento não encontrado. Atualize o painel.'); b.disabled = true; const { data: up, error } = await sb.from('fin_tx').update({ st: 1 }).eq('i', tx.i).eq('st', 2).select('i'); b.disabled = false; if (error) return toast('Não foi possível marcar no Finanças.'); if (!up || !up.length) { toast('Essa conta já estava paga no Finanças.'); tx.st = 1; return desenha(); } tx.st = 1; desfazer = async () => { const { error: e2 } = await sb.from('fin_tx').update({ st: 2 }).eq('i', tx.i); if (e2) return toast('Não deu para desfazer. Confira no Finanças.'); tx.st = 2; desenha(); }; toast('Marcada como paga no Finanças.', true); return desenha(); }
   if (d.perfil) { const [n, lig, bar] = PERFIS[d.perfil], ant = prefs(), p = { ...ant, barra: bar }; for (const [s] of SECS) if (!['inicio', 'personalizar', 'mais'].includes(s)) p[s] = !lig || lig.includes(s); if (await grava('prefs', 'prefs', p, ant)) toast(`Perfil "${n}" aplicado.`); return; }
   if ('ctx' in d) { S.ctx = d.ctx; return desenha(); }
   if ('esp' in d) { S.esp = d.esp; return desenha(); }
